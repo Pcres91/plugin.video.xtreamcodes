@@ -18,7 +18,7 @@ orig=overlay.show_banner
 def show(row,extra='',during=None): banners.append(row['name']); return orig(row,extra,during)
 overlay.show_banner=show
 def run(q):
-    sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
 rows=None
 run('?action=live&cat=1') if False else None
 # start on channel 1

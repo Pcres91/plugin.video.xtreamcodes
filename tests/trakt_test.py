@@ -11,7 +11,7 @@ trakt.API = 'http://127.0.0.1:%d' % tsrv.server_address[1]
 sync.run_sync('full')
 def run(q):
     xbmcplugin.ITEMS.clear(); xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear()
-    sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; g=runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; g=runpy.run_path(ADDON+'/main.py', run_name='__main__')
     g['trakt'].API = trakt.API
     return [(li.label, li.tag.d.get('playcount')) for u,li,f in xbmcplugin.ITEMS]
 # runpy re-imports resources.lib.trakt from cache (same module object) so API patch holds
@@ -29,7 +29,7 @@ print('movies    :', run('?action=vod_list&cat=*'))
 # scrobble Beach Show S1E2
 items = {li.label: u for u,li,f in xbmcplugin.ITEMS} if run('?action=episodes&id=77&season=1') else {}
 url = [u for u,li,f in xbmcplugin.ITEMS if li.label=='E2'][0]
-run('?' + url.split('?',1)[1]); print('now playing prop:', xbmcgui.PROPS.get('plugin.video.xtreamcodes.trakt_now'))
+run('?' + url.split('?',1)[1]); print('now playing prop:', xbmcgui.PROPS.get('plugin.video.xtreamteam.trakt_now'))
 xbmc.Player.FILE = xbmcplugin.RESOLVED[-1][1].path; xbmc.Player.TOTAL=1500; xbmc.Player.TIME=100
 sc = trakt.Scrobbler(); sc.onAVStarted(); xbmc.Player.TIME=700; sc.onPlayBackPaused(); sc.onPlayBackResumed(); xbmc.Player.TIME=1400; sc.tick(); sc.onPlayBackStopped()
 print('scrobbles:', [(p.rsplit('/',1)[1], b.get('progress'), b.get('show'), b.get('episode')) for m,p,b,a,k in fake_trakt.LOG if p.startswith('/scrobble/')])

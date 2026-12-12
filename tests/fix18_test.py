@@ -10,7 +10,7 @@ S.update(server='http://127.0.0.1:%d'%srv.server_address[1], username='u', passw
 from resources.lib import sync, playback, tvwindow, guide
 sync.run_sync('full'); P=xbmc.Player
 def run(q):
-    xbmcgui.DIALOGS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmcgui.DIALOGS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
 toasts=lambda: [d[2] for d in xbmcgui.DIALOGS if d[0]=='notify']
 run('?action=play_live&id=5003&title=Channel+4'); print('list/search play ->', toasts())
 run('?action=zap&key=up'); print('fullscreen Up (banner instead) ->', toasts())

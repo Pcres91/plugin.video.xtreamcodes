@@ -108,22 +108,22 @@ def main():
         git(["clone", "-q", "-b", BRANCH, origin, wt], cwd=scratch)
         names = git(["ls-tree", "-r", "--name-only", "HEAD"], cwd=wt).stdout.split()
         for want in ("addons.xml", "addons.xml.md5", "index.html", "repository.chisht.zip",
-                     "zips/plugin.video.xtreamcodes/plugin.video.xtreamcodes-{}.zip".format(ver)):
+                     "zips/plugin.video.xtreamteam/plugin.video.xtreamteam-{}.zip".format(ver)):
             check(want in names, "pushed " + want)
         check(md5(os.path.join(wt, "addons.xml")) == open(
             os.path.join(wt, "addons.xml.md5")).read().strip(), "addons.xml.md5 matches addons.xml")
         addons = open(os.path.join(wt, "addons.xml")).read()
-        check('id="plugin.video.xtreamcodes"' in addons and 'id="repository.chisht"' in addons,
+        check('id="plugin.video.xtreamteam"' in addons and 'id="repository.chisht"' in addons,
               "addons.xml lists both add-ons")
         check('version="{}"'.format(ver) in addons, "addons.xml has the released version")
-        zpath = os.path.join(wt, "zips", "plugin.video.xtreamcodes",
-                             "plugin.video.xtreamcodes-{}.zip".format(ver))
+        zpath = os.path.join(wt, "zips", "plugin.video.xtreamteam",
+                             "plugin.video.xtreamteam-{}.zip".format(ver))
         with zipfile.ZipFile(zpath) as zf:
             zip_names = zf.namelist()
-        check("plugin.video.xtreamcodes/addon.xml" in zip_names, "zip has the add-on at its root")
-        check("plugin.video.xtreamcodes/service.py" in zip_names, "zip has service.py")
-        check(os.path.exists(os.path.join(wt, "zips", "plugin.video.xtreamcodes",
-                                          "plugin.video.xtreamcodes-{}.zip.sha256".format(ver))),
+        check("plugin.video.xtreamteam/addon.xml" in zip_names, "zip has the add-on at its root")
+        check("plugin.video.xtreamteam/service.py" in zip_names, "zip has service.py")
+        check(os.path.exists(os.path.join(wt, "zips", "plugin.video.xtreamteam",
+                                          "plugin.video.xtreamteam-{}.zip.sha256".format(ver))),
               "zip has a sha256 next to it")
 
         # --- same version again: nothing to do --------------------------------
@@ -131,7 +131,7 @@ def main():
         check("Nothing to release" in r.stdout, "re-running the same version is a no-op", r.stdout)
 
         # --- .nojekyll and older zips must survive, branch-only files go -------
-        old_zip = "zips/plugin.video.xtreamcodes/plugin.video.xtreamcodes-1.0.0.zip"
+        old_zip = "zips/plugin.video.xtreamteam/plugin.video.xtreamteam-1.0.0.zip"
         add_to_branch(wt, {".nojekyll": b"", old_zip: b"old", "stale.txt": b"branch only"})
         r = run([sys.executable, release, "--remote", remote], cwd=clone)
         git(["pull", "-q", "--ff-only", "origin", BRANCH], cwd=wt)
@@ -147,7 +147,7 @@ def main():
         check(subject == "9.9.9", "commit uses --message", subject)
         git(["pull", "-q", "--ff-only", "origin", BRANCH], cwd=wt)
         check(os.path.exists(os.path.join(
-            wt, "zips", "plugin.video.xtreamcodes", "plugin.video.xtreamcodes-9.9.9.zip")),
+            wt, "zips", "plugin.video.xtreamteam", "plugin.video.xtreamteam-9.9.9.zip")),
             "new zip added")
         check(os.path.exists(os.path.join(wt, old_zip)), "previous zip still there")
         check("9.9.9" in open(os.path.join(wt, "addons.xml")).read(), "addons.xml updated")

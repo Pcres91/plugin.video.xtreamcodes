@@ -20,7 +20,7 @@ overlay.show_banner = lambda row, extra='', during=None: during and during()
 
 def press(key='up'):
     xbmc.BUILTINS.clear()
-    sys.argv = ['plugin://plugin.video.xtreamcodes/', '1', '?action=zap&key=' + key]
+    sys.argv = ['plugin://plugin.video.xtreamteam/', '1', '?action=zap&key=' + key]
     runpy.run_path(os.path.join(ADDON, 'main.py'), run_name='__main__')
 
 c = Catalog(playback.common.catalog_path()); rows = live_rows(c, '1'); c.close()

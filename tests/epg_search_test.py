@@ -19,7 +19,7 @@ def check(name, ok):
     global fails
     fails += not ok; print('%s %s' % ('PASS' if ok else 'FAIL', name))
 def run(q):
-    sys.argv = ['plugin://plugin.video.xtreamcodes/', '1', q]
+    sys.argv = ['plugin://plugin.video.xtreamteam/', '1', q]
     runpy.run_path(os.path.join(ADDON, 'main.py'), run_name='__main__')
 
 xbmcplugin.ITEMS.clear(); run('?action=search_epg&q=show')

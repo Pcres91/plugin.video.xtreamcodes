@@ -11,7 +11,7 @@ trakt.API='http://127.0.0.1:%d'%tsrv.server_address[1]
 common.save_json('trakt_token.json', {'access_token':'tok1','refresh_token':'r','expires_in':86400,'created_at':time.time()})
 sync.run_sync('full'); P=xbmc.Player
 def run(q):
-    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; g=runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; g=runpy.run_path(ADDON+'/main.py', run_name='__main__')
     return [li.label for u,li,f in xbmcplugin.ITEMS]
 clean=lambda l: [x.replace('[COLOR FF8A94A8]','').replace('[/COLOR]','') for x in l]
 sc=trakt.Scrobbler()

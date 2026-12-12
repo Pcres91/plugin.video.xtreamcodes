@@ -30,7 +30,7 @@ xbmcgui.Dialog.CTX = 0; w.onClick(w.getFocusId())   # watch live (current row ch
 r0=w.rows[w.offset+w.focus_row]['name']; w.onAction(A(4)); w.onClick(w.getFocusId()); r1=w.rows[w.offset+w.focus_row]['name']
 P.FILE=P.PLAYED[-1][0]; print('watched', r0, 'then', r1, '| state prev:', playback.zap_state().get('prev'))
 def run(q):
-    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
 run('?action=zap&key=recall'); print('0 (recall) ->', P.PLAYED[-1][1]); P.FILE=P.PLAYED[-1][0]
 run('?action=zap&key=recall'); print('0 again ->', P.PLAYED[-1][1]); P.FILE=P.PLAYED[-1][0]
 # rewind on live catch-up channel -> confirm -> restart; Up during restart -> next live channel
@@ -40,7 +40,7 @@ run('?action=zap&key=up'); print('Up during restart ->', P.PLAYED[-1][1], P.PLAY
 # a movie playing: keys fall back
 P.FILE=base+'/movie/u/p/555.mkv'; [run('?action=zap&key=%s'%k) or print('movie', k, '->', xbmc.BUILTINS) for k in ('restart','recall','guide')]
 # plain catch-up from menu after a restart: Up/Down must not zap
-xbmcgui.PROPS['plugin.video.xtreamcodes.zap']=json.dumps({'cat':'*','id':'101','mode':'restart'})
+xbmcgui.PROPS['plugin.video.xtreamteam.zap']=json.dumps({'cat':'*','id':'101','mode':'restart'})
 run('?action=play_catchup&id=101&start=2026-11-25 10:00:00&dur=60&title=X'); P.FILE=P.PLAYED[-1][0]; run('?action=zap&key=up'); print('Up during plain catch-up ->', xbmc.BUILTINS)
 w.onAction(A(92)); print('guide closed:', w.closed)
 # keymap content

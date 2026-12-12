@@ -29,7 +29,7 @@ xbmc.Player.FILE='http://x/movie/u/p/555.mkv'; xbmc.Player.PLAYED.clear(); xbmcg
 w3 = win(); print('movie playing, autoplay skipped:', xbmc.Player.PLAYED == []); w3.close()
 # list mode favourites + zap within favourites
 def run(q):
-    xbmcplugin.ITEMS.clear(); xbmcplugin.RESOLVED.clear(); xbmc.BUILTINS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmcplugin.ITEMS.clear(); xbmcplugin.RESOLVED.clear(); xbmc.BUILTINS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
 run('?action=live_cats'); print('live cats:', [li.label for u,li,f in xbmcplugin.ITEMS][:2])
 run('?action=fav_toggle&id=102'); print('favs:', common.load_favs(), xbmc.BUILTINS)
 run('?action=live_list&cat=fav'); print('fav list:', [li.label for u,li,f in xbmcplugin.ITEMS], [x[0] for x in xbmcplugin.ITEMS[0][1].ctx])

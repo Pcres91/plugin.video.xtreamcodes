@@ -32,7 +32,7 @@ def changes(path):
             t = stamp(line)
             if t is None:
                 continue
-            if 'xtreamcodes] Channel change to' in line or 'xtreamcodes] Opening ' in line:
+            if 'xtreamteam] Channel change to' in line or 'xtreamteam] Opening ' in line:
                 cur = {'key': t}
             elif cur is None:
                 continue

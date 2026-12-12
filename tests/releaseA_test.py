@@ -12,7 +12,7 @@ from resources.lib import sync, playback, overlay, reminders, keymap, epg, commo
 overlay.BANNER_SECONDS=0.2; overlay.DIGIT_WAIT=0.4
 sync.run_sync('full'); P=xbmc.Player
 def run(q):
-    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
     return [li.label for u,li,f in xbmcplugin.ITEMS]
 notes=lambda: [d[2] for d in xbmcgui.DIALOGS if d[0]=='notify']
 keymap.apply(); km=open(keymap._path()).read(); print('keymap has digits/info:', all(k in km for k in ('<one>','<nine>','<zero>','key=digit&amp;d=5','<info>','<i>')))
@@ -35,7 +35,7 @@ P.FILE=base+'/movie/u/p/555.mkv'; run('?action=zap&key=digit&d=4'); print('digit
 P.FILE=P.PLAYED[-1][0]; xbmcgui.Dialog.ANSWERS=[2]; run('?action=sleep_timer'); at=reminders.sleep_at(); print('sleep 30 min -> stops in %.0f min' % ((at-time.time())/60), notes())
 xbmcgui.PROPS[reminders.PROP_SLEEP]=str(time.time()+30); reminders.check_sleep(); print('1-minute warning:', notes()[-1:])
 xbmcgui.PROPS[reminders.PROP_SLEEP]=str(time.time()-1); P.STOPPED=False; reminders.check_sleep(); print('timer reached -> stopped:', P.STOPPED, '| timer cleared:', not reminders.sleep_at())
-xbmcgui.Dialog.ANSWERS=[7]; P.FILE=base+'/live/u/p%40ss/101.ts'; xbmcgui.PROPS['plugin.video.xtreamcodes.zap']=json.dumps({'cat':'*','id':'101'}); run('?action=sleep_timer'); print('end of programme ->', common.fmt_time(reminders.sleep_at()), notes())
+xbmcgui.Dialog.ANSWERS=[7]; P.FILE=base+'/live/u/p%40ss/101.ts'; xbmcgui.PROPS['plugin.video.xtreamteam.zap']=json.dumps({'cat':'*','id':'101'}); run('?action=sleep_timer'); print('end of programme ->', common.fmt_time(reminders.sleep_at()), notes())
 # reminders via guide search and service firing
 items=run('?action=search_epg&q=show 2'); print('guide search "show 2":', items[:4])
 rows=[(u,li) for u,li,f in xbmcplugin.ITEMS if 'action=noop' not in u]   # skip section headings

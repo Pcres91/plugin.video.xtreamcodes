@@ -1,4 +1,8 @@
-# Xtream Codes for Kodi (plugin.video.xtreamcodes)
+# Xtream Codes for Kodi (plugin.video.xtreamteam)
+
+> A fork of [chisht's add-on](https://github.com/chisht/plugin.video.xtreamcodes) with its own
+> add-on ID. The install links below are for the original, not this fork. To install this one, run
+> `./build.sh` and use **Install from zip file**.
 
 A Kodi 21/22 video add-on for Xtream Codes IPTV providers. It does **not** use
 PVR IPTV Simple; everything runs inside the add-on.
@@ -53,7 +57,7 @@ Kodi then checks the repository and installs new versions by itself (Settings
 → System → Add-ons → Updates controls this).
 
 Manual install without updates: run `./build.sh`, then Install from zip file →
-`dist/plugin.video.xtreamcodes-<version>.zip`.
+`dist/plugin.video.xtreamteam-<version>.zip`.
 
 Your login is stored only in Kodi's own add-on settings on your device.
 Never post logs or backups without removing the username and password.

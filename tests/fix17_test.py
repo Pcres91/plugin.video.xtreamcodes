@@ -10,7 +10,7 @@ S.update(server='http://127.0.0.1:%d'%srv.server_address[1], username='u', passw
 from resources.lib import sync, playback, common
 sync.run_sync('full'); P=xbmc.Player
 def run(q):
-    xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
 run('?action=search&q=Alpha')
 url=[u for u,li,f in xbmcplugin.ITEMS if 'Alpha 4' in li.label][0]; print('search result link:', url.split('?')[1])
 run('?'+url.split('?')[1])

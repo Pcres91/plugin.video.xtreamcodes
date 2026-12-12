@@ -8,7 +8,7 @@ xbmcaddon.SETTINGS.update(server='127.0.0.1:%d/player_api.php'%port, username='u
     show_epg_in_list='true', show_counts='true', page_size='1', epg_enable='true', hide_adult='true', epg_past_days='2', live_format='0', catchup_pad='5', catchup_style='0', bg_notify='true')
 def run(q):
     xbmcplugin.ITEMS.clear(); xbmcplugin.RESOLVED.clear(); xbmcgui.DIALOGS.clear()
-    sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]
+    sys.argv=['plugin://plugin.video.xtreamteam/','1',q]
     runpy.run_path(ADDON+'/main.py', run_name='__main__')
     return xbmcplugin.ITEMS
 def show(title, items):

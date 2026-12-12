@@ -142,7 +142,7 @@ check('banner progress bar width set', ov.getControl(10).width == int(overlay.BA
 ov.close()
 
 # the keymap path is untouched by the skin: Up goes to the next channel in the group
-sys.argv = ['plugin://plugin.video.xtreamcodes/', '1', '?action=zap&key=up']
+sys.argv = ['plugin://plugin.video.xtreamteam/', '1', '?action=zap&key=up']
 from resources.lib import zapper   # noqa: E402
 banner_rows = []
 overlay.show_banner = lambda row, extra='', during=None: (

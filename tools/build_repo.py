@@ -22,7 +22,7 @@ sys.dont_write_bytecode = True
 
 # addon id -> (source dir, files/dirs to package)
 ADDONS = {
-    "plugin.video.xtreamcodes": (
+    "plugin.video.xtreamteam": (
         ROOT, ["addon.xml", "main.py", "service.py", "icon.png", "fanart.jpg", "resources"]),
     "repository.chisht": (
         os.path.join(ROOT, "repository.chisht"), ["addon.xml", "icon.png", "fanart.jpg"]),

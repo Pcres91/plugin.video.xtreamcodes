@@ -13,7 +13,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-ADDON_ID = 'plugin.video.xtreamcodes'
+ADDON_ID = 'plugin.video.xtreamteam'
 _ADDON = xbmcaddon.Addon(ADDON_ID)
 ADDON_NAME = _ADDON.getAddonInfo('name')
 ADDON_PATH = xbmcvfs.translatePath(_ADDON.getAddonInfo('path'))

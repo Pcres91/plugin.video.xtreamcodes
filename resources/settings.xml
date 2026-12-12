@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings version="1">
-  <section id="plugin.video.xtreamcodes">
+  <section id="plugin.video.xtreamteam">
 
     <category id="account" label="30000">
       <group id="1">
@@ -129,7 +129,7 @@
         </setting>
         <setting id="conn_test" type="action" label="30171" help="30172">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=conn_test)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=conn_test)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
@@ -220,7 +220,7 @@
         </setting>
         <setting id="manage_groups" type="action" label="30073" help="30074">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=manage_groups)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=manage_groups)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
@@ -246,7 +246,7 @@
         </setting>
         <setting id="trakt_link" type="action" label="30094">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=trakt_link)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=trakt_link)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
@@ -257,13 +257,13 @@
         </setting>
         <setting id="trakt_sync" type="action" label="30098">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=trakt_sync)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=trakt_sync)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
         <setting id="trakt_unlink" type="action" label="30095">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=trakt_unlink)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=trakt_unlink)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
@@ -305,7 +305,7 @@
         </setting>
         <setting id="lib_update_now" type="action" label="30114">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=lib_update)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=lib_update)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
@@ -316,19 +316,19 @@
       <group id="1">
         <setting id="backup_create" type="action" label="30124" help="30125">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=backup_create)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=backup_create)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
         <setting id="backup_restore" type="action" label="30126">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=backup_restore)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=backup_restore)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
         <setting id="reset_custom" type="action" label="30127">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=reset_custom)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=reset_custom)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
@@ -444,13 +444,13 @@
         </setting>
         <setting id="clear_cache" type="action" label="30102" help="30103">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=clear_cache)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=clear_cache)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>
         <setting id="refresh_now" type="action" label="30048">
           <level>0</level>
-          <data>RunPlugin(plugin://plugin.video.xtreamcodes/?action=refresh)</data>
+          <data>RunPlugin(plugin://plugin.video.xtreamteam/?action=refresh)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"><close>true</close></control>
         </setting>

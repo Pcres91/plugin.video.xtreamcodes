@@ -17,7 +17,7 @@ S.update(server='http://127.0.0.1:%d'%srv.server_address[1], username='u', passw
 from resources.lib import sync
 sync.run_sync('full')
 def run(q):
-    xbmcplugin.ITEMS.clear(); xbmcgui.DIALOGS.clear(); xbmc.BUILTINS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmcplugin.ITEMS.clear(); xbmcgui.DIALOGS.clear(); xbmc.BUILTINS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
     return [(li.label, u.split('?')[1] if '?' in u else '', li) for u,li,f in xbmcplugin.ITEMS]
 S['tmdb_key']=''; xbmcgui.Dialog.ANSWERS[:] = [False]
 run('?action=discover_menu&kind=all'); print('1. no key -> explains + nothing listed:', [d[0] for d in xbmcgui.DIALOGS], len(xbmcplugin.ITEMS))

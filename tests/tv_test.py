@@ -12,7 +12,7 @@ sync.run_sync('full')
 print('keymap changed:', keymap.apply()); print(open(keymap._path()).read()[:500])
 def run(q):
     xbmcplugin.ITEMS.clear(); xbmcplugin.RESOLVED.clear(); xbmcgui.DIALOGS.clear(); xbmc.BUILTINS.clear()
-    sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
 # zap when nothing playing -> fallback
 run('?action=zap&key=up'); print('fallback:', xbmc.BUILTINS)
 # start channel from list in group 1, then zap
@@ -35,7 +35,7 @@ w.onClick(200); print('OK #2 ->', xbmc.BUILTINS[-1])
 s.sel = 0; w.onClick(500); print('catch-up from schedule ->', xbmc.Player.PLAYED[-1][0][:110], xbmc.Player.PLAYED[-1][2])
 # simulate zap in fullscreen to channel 102 -> worker syncs selection
 c.sel=0; w.onClick(200); xbmc.Player.FILE = xbmc.Player.PLAYED[-1][0]
-xbmcgui.PROPS['plugin.video.xtreamcodes.zap']=json.dumps({'cat':'*','id':'102'}); time.sleep(0.6)
+xbmcgui.PROPS['plugin.video.xtreamteam.zap']=json.dumps({'cat':'*','id':'102'}); time.sleep(0.6)
 print('after fullscreen zap: selected', c.sel, 'playing id', w.playing_id)
 g.sel=2; w.onClick(100); print('group Sports ->', [i.label for i in c.items], w._props['header'])
 w.onAction(xbmcgui.Action(92)); print('closed:', w.closed); time.sleep(0.4); print('thread alive:', w._thread.is_alive())

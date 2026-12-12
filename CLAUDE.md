@@ -1,7 +1,8 @@
 # Project notes for Claude
 
-Kodi video add-on `plugin.video.xtreamcodes` (Python 3, Kodi 21/22) for Xtream
-Codes providers. See `HANDOFF.md` for architecture, test instructions, history
+Kodi video add-on `plugin.video.xtreamteam` (Python 3, Kodi 21/22) for Xtream
+Codes providers. A fork of chisht's `plugin.video.xtreamcodes`, with its own add-on
+ID so the two can't replace each other. See `HANDOFF.md` for architecture, test instructions, history
 and open to-dos. Read it first.
 
 Rules (set by the owner):
@@ -9,9 +10,20 @@ Rules (set by the owner):
 - Never commit credentials, provider URLs, logs or backups. Never copy Trakt
   keys from other add-ons; treat a Trakt Client Secret like a password.
 - Logs the user pastes may contain the provider login: scrub before quoting.
-- Target hardware: CoreELEC on Amlogic arm64, Kodi 22 alpha, Python 3.14,
-  Confluence skin, CEC remote (arrives as keyboard events).
-- Bump `version` in `addon.xml` for each release; run `./build.sh` to package.
+- Target hardware: Raspberry Pi 4 (4 GB), LibreELEC 12.2, Kodi 21.3, Python 3.11,
+  Arctic Fuse 3 skin, LG TV remote over CEC (arrives as keyboard events). Storage is
+  an SD card, so avoid needless writes. The Pi slows down at 80 °C, so avoid long
+  periods of heavy processing.
+- The server allows one connection per account. Never retry a rejected login.
+- This fork is public: nothing about the team or its servers goes in it.
+- `HANDOFF.md` describes upstream's history and hardware, not ours.
+- To take upstream's fixes: `git fetch upstream`, then merge `upstream/main`. Keep
+  our changes small so merges stay easy.
+- Version: upstream's version plus our own number (1.14.17.1 is our first change on
+  top of 1.14.17). Bump it in `addon.xml` for each release.
+- Don't run the release workflow or `./release.sh`: `repository.chisht/` still points
+  at upstream's downloads. Upstream's notes on releasing follow.
+- Run `./build.sh` to package.
   The Kodi repository (`kodi-repo` branch) is protected: release from the
   *Release to kodi-repo* workflow (or `./release.sh` with bypass rights) and see
   `docs/RELEASING.md`.

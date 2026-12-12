@@ -9,7 +9,7 @@ S.update(server=base, username='u', password='p@ss', epg_enable='false', hide_ad
 from resources.lib import sync, playback
 sync.run_sync('full'); P=xbmc.Player
 def run(q):
-    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
 run('?action=play_live&id=101&cat=*'); P.FILE=P.PLAYED[-1][0]
 xbmcgui.Dialog.ANSWERS=[False]; run('?action=zap&key=restart'); print('rewind, answer No ->', P.PLAYED[-1][0].split('|')[0].replace(base,''), [d[:2] for d in xbmcgui.DIALOGS])
 xbmcgui.Dialog.ANSWERS=[True]; run('?action=zap&key=restart'); print('rewind, answer Yes ->', P.PLAYED[-1][0].split('|')[0].replace(base,''), '| mode:', playback.zap_state().get('mode'))

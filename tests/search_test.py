@@ -10,7 +10,7 @@ sync.run_sync('full')
 asked=[]
 xbmcgui.Dialog.input=lambda self,*a,**k: (asked.append(a[0] if a else ''), xbmcgui.Dialog.ANSWERS.pop(0) if xbmcgui.Dialog.ANSWERS else '')[1]
 def run(q):
-    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
     return [li.label for u,li,f in xbmcplugin.ITEMS]
 print('root:', [l for l in run('?') if 'Search' in l], [u.split('?')[1] for u,li,f in xbmcplugin.ITEMS if 'Search' in li.label])
 print('search menu (empty):', run('?action=search_menu&kind=all'))

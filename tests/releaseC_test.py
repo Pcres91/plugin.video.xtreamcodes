@@ -8,7 +8,7 @@ S.update(server=base, username='u', password='p@ss', epg_enable='false', hide_ad
 from resources.lib import sync, common, customize
 sync.run_sync('full')
 def run(q):
-    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
+    xbmc.BUILTINS.clear(); xbmcgui.DIALOGS.clear(); xbmcplugin.ITEMS.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__')
     return [li.label for u,li,f in xbmcplugin.ITEMS]
 grp=lambda: [l for l in run('?action=live_cats')[2:-1]]
 print('groups:', grp(), '| context:', [c[0] for c in xbmcplugin.ITEMS[2][1].ctx])

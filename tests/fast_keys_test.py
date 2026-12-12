@@ -30,20 +30,20 @@ kmdir = xbmcvfs.translatePath(keymap.KEYMAP_DIR); os.makedirs(kmdir, exist_ok=Tr
 open(os.path.join(kmdir, 'other.xml'), 'w').write(
     '<keymap><FullscreenVideo><keyboard><up>Action(BigStepForward)</up></keyboard></FullscreenVideo></keymap>')
 keymap.apply(); km = open(keymap._path()).read()
-check('fast keymap uses NotifyAll', 'NotifyAll(plugin.video.xtreamcodes,zap.remote.up)' in km and 'RunPlugin' not in km)
+check('fast keymap uses NotifyAll', 'NotifyAll(plugin.video.xtreamteam,zap.remote.up)' in km and 'RunPlugin' not in km)
 check('resolve remote up', keymap.resolve('zap.remote.up') == ('up', '0', None))
 check('resolve keyboard up keeps other add-on fallback', keymap.resolve('zap.keyboard.up') == ('up', '0', 'Action(BigStepForward)'))
 check('resolve digit 7', keymap.resolve('zap.remote.seven')[:2] == ('digit', '7'))
 check('resolve unknown -> None', keymap.resolve('zap.remote.nosuchkey') is None and keymap.resolve('other') is None)
 S['zap_fast'] = 'false'; keymap.apply(); km = open(keymap._path()).read()
-check('slow keymap uses RunPlugin', 'RunPlugin(plugin://plugin.video.xtreamcodes/?action=zap&amp;key=up' in km and 'NotifyAll' not in km)
+check('slow keymap uses RunPlugin', 'RunPlugin(plugin://plugin.video.xtreamteam/?action=zap&amp;key=up' in km and 'NotifyAll' not in km)
 
 # service: a NotifyAll from the keymap changes channel
 svc = runpy.run_path(os.path.join(ADDON, 'service.py'))
 listener = svc['KeyListener']()
 c = Catalog(playback.common.catalog_path()); rows = live_rows(c, '1'); c.close()
 playback.start_live(rows[0], '1')
-def notify(method, sender='plugin.video.xtreamcodes'):
+def notify(method, sender='plugin.video.xtreamteam'):
     before = set(threading.enumerate())
     listener.onNotification(sender, method, 'null')
     for t in set(threading.enumerate()) - before:

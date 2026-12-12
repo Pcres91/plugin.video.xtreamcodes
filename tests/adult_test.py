@@ -8,7 +8,7 @@ xbmcaddon.SETTINGS.update(server='http://127.0.0.1:%d'%srv.server_address[1], us
 # simulate an old v1.2 catalog file -> must be rebuilt
 con=sqlite3.connect(prof+'/catalog.db'); con.execute('CREATE TABLE meta(key TEXT, value TEXT)'); con.commit(); con.close()
 def run(q):
-    xbmcplugin.ITEMS.clear(); xbmcplugin.RESOLVED.clear(); sys.argv=['plugin://plugin.video.xtreamcodes/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__'); return [li.label for u,li,f in xbmcplugin.ITEMS]
+    xbmcplugin.ITEMS.clear(); xbmcplugin.RESOLVED.clear(); sys.argv=['plugin://plugin.video.xtreamteam/','1',q]; runpy.run_path(ADDON+'/main.py', run_name='__main__'); return [li.label for u,li,f in xbmcplugin.ITEMS]
 print('HIDE live groups :', run('?action=live_cats'))
 print('HIDE all channels:', run('?action=live_list&cat=*'))
 print('HIDE movies      :', run('?action=vod_list&cat=*'), run('?action=vod_cats'))

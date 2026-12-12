@@ -1,5 +1,5 @@
 # Kodi Media Center language file
-# Addon id: plugin.video.xtreamcodes
+# Addon id: plugin.video.xtreamteam
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
