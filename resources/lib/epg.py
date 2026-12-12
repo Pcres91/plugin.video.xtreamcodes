@@ -2,6 +2,7 @@
 """XMLTV -> SQLite, streamed so large guides don't exhaust memory."""
 import calendar
 import datetime
+import functools
 import gzip
 import http.client
 import os
@@ -21,6 +22,9 @@ CREATE TABLE programmes(channel TEXT, start INTEGER, stop INTEGER, title TEXT,
 """
 
 
+# Cached: the same times come back all through a guide (one programme's end is the
+# next one's start), and strptime is slow on a Raspberry Pi.
+@functools.lru_cache(maxsize=32768)
 def parse_time(value):
     """'20240101100000 +0100' -> UTC epoch seconds."""
     value = (value or '').strip()

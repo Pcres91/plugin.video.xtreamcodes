@@ -6,7 +6,7 @@ import xbmcgui
 
 from . import common, epg
 from .catalog import build_catalog
-from .xtream import XtreamClient, XtreamError
+from .xtream import DownloadCut, XtreamClient, XtreamError
 
 
 def _sub(progress, lo, hi):
@@ -23,6 +23,16 @@ def is_syncing():
     return bool(xbmcgui.Window(10000).getProperty(common.PROP_SYNCING))
 
 
+def _download_guide(client, progress, abort):
+    """Save the guide to storage; one more try if the connection is lost part-way."""
+    base = common.profile_file('xmltv.xml')
+    try:
+        return client.download_xmltv(base, progress, abort)
+    except DownloadCut as e:
+        common.log('%s; trying once more' % e)
+    return client.download_xmltv(base, progress, abort)
+
+
 def run_sync(mode='full', progress=None, abort=None):
     client = XtreamClient.from_settings()
     if not client.configured():
@@ -34,39 +44,22 @@ def run_sync(mode='full', progress=None, abort=None):
         hi = 40 if do_epg else 95
         result.update(build_catalog(client, common.catalog_path(), _sub(progress, 0, hi), abort))
 
-    xml_path = None
     if do_epg:
         offset = common.setting_int('epg_offset', 0)
         past = common.setting_int('epg_past_days', 7)
-        # Read the guide straight from the server into the database: saving the
-        # XML first wrote hundreds of MB to storage on every update. (If the server
-        # cannot be reached or refuses, that error is reported as before.)
-        resp, size = client.open_xmltv()
+        # Download everything first, then process the saved file. Processing takes
+        # minutes on a Raspberry Pi, and reading straight from the server kept the
+        # connection open all that time, until the server closed it.
+        xml_path = _download_guide(client, _sub(progress, 40, 50), abort)
         try:
-            try:
-                result['programmes'] = epg.build_db(
-                    resp, common.epg_path(), past, _sub(progress, 40, 98), abort,
-                    offset_min=offset, total=size)
-            finally:
-                resp.close()
-        except common.Aborted:
-            raise
+            result['programmes'] = epg.build_db(
+                xml_path, common.epg_path(), past, _sub(progress, 50, 98), abort,
+                offset_min=offset)
         except (ValueError,) + epg.STREAM_ERRORS as e:
-            # Connection dropped or slow server: once more the old way, saving
-            # the file first so the download does not wait for the processing.
-            common.log('EPG streaming failed (%s); downloading it first instead' % e)
-            base = common.profile_file('xmltv.xml')
-            xml_path = client.download_xmltv(base, _sub(progress, 40, 70), abort)
-            try:
-                result['programmes'] = epg.build_db(
-                    xml_path, common.epg_path(), past, _sub(progress, 70, 98), abort,
-                    offset_min=offset)
-            except ValueError as e:
-                raise XtreamError(str(e))
+            raise XtreamError('EPG could not be read: %s' % e)
+        finally:
+            os.remove(xml_path)   # in epg.db now, or no use
         result['epg_offset'] = offset
-
-    if xml_path and os.path.exists(xml_path):
-        os.remove(xml_path)   # parsed into epg.db; no need to keep it
 
     if progress:
         progress(100, 'Done')

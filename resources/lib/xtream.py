@@ -2,6 +2,7 @@
 """Minimal Xtream Codes API client (player_api.php / xmltv.php)."""
 import base64
 import gzip
+import http.client
 import json
 import os
 import socket
@@ -15,6 +16,10 @@ from . import common
 
 class XtreamError(Exception):
     pass
+
+
+class DownloadCut(XtreamError):
+    """The connection was lost part-way through a download: worth another try."""
 
 
 def normalize_server(url):
@@ -162,15 +167,10 @@ class XtreamClient(object):
         data = self._api(action='get_simple_data_table', stream_id=stream_id)
         return _as_list((data or {}).get('epg_listings')) if isinstance(data, dict) else []
 
-    def open_xmltv(self):
-        """(response, size in bytes or 0) for reading the guide straight from the server."""
-        url = self.base + '/xmltv.php?' + urllib.parse.urlencode(
-            {'username': self.username, 'password': self.password})
-        resp = self._open(url, timeout=max(self.timeout, 120))
-        return resp, int(resp.headers.get('Content-Length') or 0)
-
     def download_xmltv(self, dest_base, progress=None, abort=None):
-        """Stream xmltv.php to disk. Returns the path written (.xml or .xml.gz)."""
+        """Save xmltv.php to disk. Returns the path written (.xml or .xml.gz).
+
+        Raises DownloadCut if the connection is lost before the end."""
         url = self.base + '/xmltv.php?' + urllib.parse.urlencode(
             {'username': self.username, 'password': self.password})
         resp = self._open(url, timeout=max(self.timeout, 120))
@@ -183,7 +183,11 @@ class XtreamClient(object):
                 while True:
                     if abort and abort():
                         raise common.Aborted()
-                    chunk = resp.read(256 * 1024)
+                    # only network errors count as a lost connection, not storage ones
+                    try:
+                        chunk = resp.read(256 * 1024)
+                    except (OSError, http.client.HTTPException) as e:
+                        raise DownloadCut('EPG download failed: %s' % (str(e) or e.__class__.__name__))
                     if not chunk:
                         break
                     f.write(chunk)
@@ -192,20 +196,21 @@ class XtreamClient(object):
                         last = time.time()
                         pct = int(done * 100 / total) if total else 0
                         progress(pct, 'Downloading EPG: %.1f MB' % (done / 1048576.0))
-        except (socket.timeout, OSError) as e:
-            raise XtreamError('EPG download failed: %s' % e)
+            if done == 0:
+                raise XtreamError('Server returned an empty EPG')
+            if done < total:   # Python ends a cut-off download without an error
+                raise DownloadCut('EPG download failed: got %d of %d bytes' % (done, total))
+            with open(tmp, 'rb') as f:
+                gz = f.read(2) == b'\x1f\x8b'
+            final = dest_base + ('.gz' if gz else '')
+            common.atomic_replace(tmp, final)
+            return final
+        except BaseException:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            raise
         finally:
             resp.close()
-        if done == 0:
-            raise XtreamError('Server returned an empty EPG')
-        with open(tmp, 'rb') as f:
-            gz = f.read(2) == b'\x1f\x8b'
-        final = dest_base + ('.gz' if gz else '')
-        other = dest_base if gz else dest_base + '.gz'
-        if os.path.exists(other):
-            os.remove(other)
-        common.atomic_replace(tmp, final)
-        return final
 
     # ---------------------------------------------------------------- urls
     def _creds_path(self):
