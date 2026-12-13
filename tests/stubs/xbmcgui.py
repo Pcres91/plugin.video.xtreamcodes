@@ -96,3 +96,4 @@ Dialog.BROWSE = ''
 Dialog.NUMERIC = ''
 Dialog.browse = lambda self, *a, **k: Dialog.BROWSE
 Dialog.numeric = lambda self, *a, **k: Dialog.NUMERIC
+Control.setColorDiffuse = lambda self, v: setattr(self, 'colour', v)

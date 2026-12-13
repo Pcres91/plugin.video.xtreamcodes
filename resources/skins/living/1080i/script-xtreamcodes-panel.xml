@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OK while watching: what is on, and the channels nearby. See living.py -->
+<window type="dialog">
+  <zorder>1</zorder>
+  <defaultcontrol always="true">20</defaultcontrol>
+  <animation effect="fade" start="0" end="100" time="150">WindowOpen</animation>
+  <controls>
+    <!-- first OK: what is on -->
+    <control type="group">
+      <visible allowhiddenfocus="true">String.IsEmpty(Window.Property(strip))</visible>
+      <control type="image">
+        <left>0</left><top>888</top><width>1920</width><height>192</height>
+        <texture colordiffuse="F21B2A2A">white.png</texture>
+      </control>
+      <control type="label">
+        <left>48</left><top>908</top><width>200</width><height>96</height>
+        <font>font_title_main</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(num)]</label>
+      </control>
+      <control type="label">
+        <left>464</left><top>904</top><width>1080</width><height>52</height>
+        <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+        <label>$INFO[Window.Property(title)]</label>
+      </control>
+      <control type="label">
+        <left>464</left><top>958</top><width>1080</width><height>38</height>
+        <font>font13</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+        <label>$INFO[Window.Property(line)]</label>
+      </control>
+      <control type="label">
+        <left>1564</left><top>904</top><width>300</width><height>52</height>
+        <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><align>right</align><aligny>center</aligny>
+        <label>$INFO[System.Time]</label>
+      </control>
+      <control type="label">
+        <left>1564</left><top>958</top><width>300</width><height>38</height>
+        <font>font13</font><textcolor>FFB4C4BF</textcolor><align>right</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(left)]</label>
+      </control>
+      <control type="image">
+        <left>272</left><top>908</top><width>160</width><height>90</height>
+        <texture border="8" colordiffuse="$INFO[Window.Property(tile)]">round.png</texture>
+        <visible>!String.IsEmpty(Window.Property(tile))</visible>
+      </control>
+      <control type="label">
+        <left>272</left><top>908</top><width>160</width><height>90</height>
+        <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(initials)]</label>
+        <visible>!String.IsEmpty(Window.Property(initials))</visible>
+      </control>
+      <control type="image">
+        <left>272</left><top>908</top><width>160</width><height>90</height>
+        <texture border="8" colordiffuse="FF263A39">round.png</texture>
+        <visible>!String.IsEmpty(Window.Property(logo))</visible>
+      </control>
+      <control type="image">
+        <left>280</left><top>914</top><width>144</width><height>78</height>
+        <aspectratio>keep</aspectratio>
+        <texture background="true" fallback="DefaultAddonPVRClient.png">$INFO[Window.Property(logo)]</texture>
+        <visible>!String.IsEmpty(Window.Property(logo))</visible>
+      </control>
+      <control type="image">
+        <left>56</left><top>1014</top><width>1808</width><height>8</height>
+        <texture colordiffuse="FF466059">white.png</texture>
+        <visible>!String.IsEmpty(Window.Property(left))</visible>
+      </control>
+      <control type="image" id="10">
+        <left>56</left><top>1014</top><width>1</width><height>8</height>
+        <texture colordiffuse="FFFF8466">white.png</texture>
+        <visible>!String.IsEmpty(Window.Property(left))</visible>
+      </control>
+      <control type="label">
+        <left>56</left><top>1034</top><width>1808</width><height>34</height>
+        <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+        <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Channels    [COLOR FFF3F5F0][B]Left[/B][/COLOR]  Previous channel    [COLOR FFF3F5F0][B]Up[/B][/COLOR]  All channels    [COLOR FFF3F5F0][B]Down[/B][/COLOR]  Sound and subtitles</label>
+      </control>
+      <control type="button" id="20">
+        <left>-200</left><top>-200</top><width>10</width><height>10</height>
+      </control>
+    </control>
+    <!-- second OK: the channels nearby -->
+    <control type="group">
+      <visible allowhiddenfocus="true">!String.IsEmpty(Window.Property(strip))</visible>
+      <control type="image">
+        <left>0</left><top>668</top><width>1920</width><height>412</height>
+        <texture colordiffuse="F21B2A2A">white.png</texture>
+      </control>
+      <control type="image">
+        <left>56</left><top>700</top><width>160</width><height>90</height>
+        <texture border="8" colordiffuse="$INFO[Window.Property(tile)]">round.png</texture>
+        <visible>!String.IsEmpty(Window.Property(tile))</visible>
+      </control>
+      <control type="label">
+        <left>56</left><top>700</top><width>160</width><height>90</height>
+        <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(initials)]</label>
+        <visible>!String.IsEmpty(Window.Property(initials))</visible>
+      </control>
+      <control type="image">
+        <left>56</left><top>700</top><width>160</width><height>90</height>
+        <texture border="8" colordiffuse="FF263A39">round.png</texture>
+        <visible>!String.IsEmpty(Window.Property(logo))</visible>
+      </control>
+      <control type="image">
+        <left>64</left><top>706</top><width>144</width><height>78</height>
+        <aspectratio>keep</aspectratio>
+        <texture background="true" fallback="DefaultAddonPVRClient.png">$INFO[Window.Property(logo)]</texture>
+        <visible>!String.IsEmpty(Window.Property(logo))</visible>
+      </control>
+      <control type="label">
+        <left>244</left><top>698</top><width>1200</width><height>54</height>
+        <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+        <label>$INFO[Window.Property(title)]</label>
+      </control>
+      <control type="label">
+        <left>244</left><top>752</top><width>1200</width><height>38</height>
+        <font>font13</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+        <label>$INFO[Window.Property(line)]</label>
+      </control>
+      <control type="label">
+        <left>1564</left><top>698</top><width>300</width><height>54</height>
+        <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><align>right</align><aligny>center</aligny>
+        <label>$INFO[System.Time]</label>
+      </control>
+      <control type="label">
+        <left>1464</left><top>752</top><width>400</width><height>38</height>
+        <font>font13</font><textcolor>FFB4C4BF</textcolor><align>right</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(left)]</label>
+      </control>
+      <control type="image">
+        <left>56</left><top>812</top><width>1808</width><height>10</height>
+        <texture colordiffuse="FF466059">white.png</texture>
+        <visible>!String.IsEmpty(Window.Property(left))</visible>
+      </control>
+      <control type="image" id="11">
+        <left>56</left><top>812</top><width>1</width><height>10</height>
+        <texture colordiffuse="FFFF8466">white.png</texture>
+        <visible>!String.IsEmpty(Window.Property(left))</visible>
+      </control>
+      <control type="list" id="200">
+        <left>56</left><top>856</top><width>1820</width><height>104</height>
+        
+        <scrolltime>120</scrolltime>
+        <orientation>horizontal</orientation>
+        <itemlayout height="104" width="364">
+          <control type="image">
+            <left>0</left><top>0</top><width>348</width><height>104</height>
+            <texture border="8" colordiffuse="FF263A39">round.png</texture>
+          </control>
+          <control type="image">
+            <left>18</left><top>24</top><width>88</width><height>56</height>
+            <texture border="8" colordiffuse="$INFO[ListItem.Property(tile)]">round.png</texture>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="label">
+            <left>18</left><top>24</top><width>88</width><height>56</height>
+            <font>font_main_bold</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+            <label>$INFO[ListItem.Property(initials)]</label>
+            <visible>!String.IsEmpty(ListItem.Property(initials))</visible>
+          </control>
+          <control type="image">
+            <left>18</left><top>24</top><width>88</width><height>56</height>
+            <texture border="8" colordiffuse="FF1B2A2A">round.png</texture>
+            <visible>!String.IsEmpty(ListItem.Property(logo))</visible>
+          </control>
+          <control type="image">
+            <left>26</left><top>30</top><width>72</width><height>44</height>
+            <aspectratio>keep</aspectratio>
+            <texture background="true" fallback="DefaultAddonPVRClient.png">$INFO[ListItem.Property(logo)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(logo))</visible>
+          </control>
+          <control type="label">
+            <left>124</left><top>14</top><width>212</width><height>40</height>
+            <font>font_main_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>124</left><top>54</top><width>212</width><height>34</height>
+            <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout height="104" width="364">
+          <control type="image">
+            <left>0</left><top>0</top><width>348</width><height>104</height>
+            <texture border="8" colordiffuse="FFF3F5F0">round.png</texture>
+          </control>
+          <control type="image">
+            <left>18</left><top>24</top><width>88</width><height>56</height>
+            <texture border="8" colordiffuse="$INFO[ListItem.Property(tile)]">round.png</texture>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="label">
+            <left>18</left><top>24</top><width>88</width><height>56</height>
+            <font>font_main_bold</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+            <label>$INFO[ListItem.Property(initials)]</label>
+            <visible>!String.IsEmpty(ListItem.Property(initials))</visible>
+          </control>
+          <control type="image">
+            <left>18</left><top>24</top><width>88</width><height>56</height>
+            <texture border="8" colordiffuse="FF1B2A2A">round.png</texture>
+            <visible>!String.IsEmpty(ListItem.Property(logo))</visible>
+          </control>
+          <control type="image">
+            <left>26</left><top>30</top><width>72</width><height>44</height>
+            <aspectratio>keep</aspectratio>
+            <texture background="true" fallback="DefaultAddonPVRClient.png">$INFO[ListItem.Property(logo)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(logo))</visible>
+          </control>
+          <control type="label">
+            <left>124</left><top>14</top><width>212</width><height>40</height>
+            <font>font_main_bold</font><textcolor>FF16211F</textcolor><aligny>center</aligny>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>124</left><top>54</top><width>212</width><height>34</height>
+            <font>font12</font><textcolor>FF42524D</textcolor><aligny>center</aligny>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="label">
+        <left>56</left><top>1004</top><width>1808</width><height>36</height>
+        <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+        <label>[COLOR FFF3F5F0][B]Left and right[/B][/COLOR]  Pick a channel    [COLOR FFF3F5F0][B]OK[/B][/COLOR]  Switch to it    [COLOR FFF3F5F0][B]Up[/B][/COLOR]  All channels    [COLOR FFF3F5F0][B]Down[/B][/COLOR]  Sound and subtitles    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  Hide this</label>
+      </control>
+    </control>
+  </controls>
+</window>

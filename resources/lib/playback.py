@@ -645,18 +645,20 @@ def announce_end():
             pass
 
 
-def start_live(row, cat_id, windowed=False, announce=True):
+def start_live(row, cat_id, windowed=False, announce=True, wanted=None):
     """Check and play a channel. Returns False (with a notice) if it is offline.
+
+    wanted() is asked once the channel is ready: False if the viewer has left meanwhile.
 
     From Kodi's fullscreen video (channel number typed, previous channel) the old
     stream is closed behind a black cover, so the window Kodi falls back to is not
     seen."""
     from . import overlay
     with overlay.fullscreen_cover():
-        return _start_live(row, cat_id, windowed, announce)
+        return _start_live(row, cat_id, windowed, announce, wanted)
 
 
-def _start_live(row, cat_id, windowed, announce):
+def _start_live(row, cat_id, windowed, announce, wanted=None):
     t_start = time.time()
     if announce:
         announce_start(row['name'])
@@ -669,6 +671,9 @@ def _start_live(row, cat_id, windowed, announce):
         offline_notice(row['name'])
         return False
     path, li = live_item(row)
+    if wanted and not wanted():
+        announce_end()
+        return False
     remember_zap(cat_id, row['stream_id'], row=row, windowed=windowed)
     common.log('Channel %s: ready to play %.1fs after the add-on was asked' % (
         row['name'], time.time() - t_start))

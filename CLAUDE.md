@@ -28,4 +28,10 @@ Rules (set by the owner):
   *Release to kodi-repo* workflow (or `./release.sh` with bypass rights) and see
   `docs/RELEASING.md`.
 - New user-facing strings go in `resources/language/resource.language.en_gb/strings.po`
-  (highest id in use: 30174) and settings in `resources/settings.xml`.
+  (highest id in use: 30183) and settings in `resources/settings.xml`.
+- The living room look (setting `skin` = 2) is ours: `resources/lib/living*.py`. Its
+  layouts in `resources/skins/living/` are written by `python3 tools/living_skin.py`,
+  so change them there.
+- Kodi 21 crashes when a folder of an add-on is left while its script is ending. After
+  closing a window over our menu, wait for `Container.IsUpdating` to clear before
+  leaving or opening anything else (`living.leave_menu`).

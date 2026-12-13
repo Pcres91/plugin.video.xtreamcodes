@@ -9,17 +9,20 @@ Display > Skin picks one:
   default   the add-on's own dark blue look, with the layouts it always had
   stbemu    the look of STBEmu (Stalker portal / Ministra middleware) on Android:
             black and orange, a wider channel bar, a smaller video window.
+  living    for the sofa: large text, one menu, OK goes fullscreen, and a channel
+            panel while watching. Its behaviour is in living.py.
 
 Colours are only read once per process (a settings read is ~0.1 s on a slow box),
 so screens should take `t = theme.current()` once and use `t.accent` etc.
 """
 import os
 
-SKIN_DEFAULT, SKIN_STBEMU = 'default', 'stbemu'
+SKIN_DEFAULT, SKIN_STBEMU, SKIN_LIVING = 'default', 'stbemu', 'living'
 SKINS = ((SKIN_DEFAULT, 'Default (dark blue)'),
-         (SKIN_STBEMU, 'STBEmu / Stalker portal (grey + orange)'))
-# Setting ids (settings.xml 'skin'): 0 = default, 1 = STBEmu
-BY_SETTING = {'0': SKIN_DEFAULT, '1': SKIN_STBEMU, '': SKIN_DEFAULT}
+         (SKIN_STBEMU, 'STBEmu / Stalker portal (grey + orange)'),
+         (SKIN_LIVING, 'Living room (large text, green)'))
+# Setting ids (settings.xml 'skin'): 0 = default, 1 = STBEmu, 2 = living room
+BY_SETTING = {'0': SKIN_DEFAULT, '1': SKIN_STBEMU, '2': SKIN_LIVING, '': SKIN_DEFAULT}
 
 # Names of the window layouts (the same in every skin folder).
 TV_XML = 'script-xtreamcodes-tv.xml'
@@ -27,6 +30,7 @@ GUIDE_XML = 'script-xtreamcodes-guide.xml'
 BANNER_XML = 'script-xtreamcodes-banner.xml'
 COVER_XML = 'script-xtreamcodes-cover.xml'
 TIMELINE_XML = 'script-xtreamcodes-timeline.xml'
+PANEL_XML = 'script-xtreamcodes-panel.xml'   # living room look only
 
 FIELDS = ('menu_bg', 'sel_bg', 'sel_mark', 'panel', 'head_bg', 'accent', 'playing',
           'catchup', 'fav', 'dim', 'grey', 'text', 'text_sel')
@@ -58,7 +62,15 @@ STBEMU = Theme(
     fav='FFFFC107', dim='FF6E6E6E', grey='FFB8B8B8',
     text='FFE6E6E6', text_sel='FF1A1A1A')
 
-THEMES = {DEFAULT.name: DEFAULT, STBEMU.name: STBEMU}
+LIVING = Theme(
+    SKIN_LIVING, 'Living room',
+    menu_bg='FF1B2A2A', panel='FF263A39', head_bg='FF263A39',
+    sel_bg='FFF3F5F0', sel_mark='FFFF8466',
+    accent='FFFF8466', playing='FFFF8466', catchup='FFE8C66A',
+    fav='FFE8C66A', dim='FF8DA09B', grey='FFB4C4BF',
+    text='FFF3F5F0', text_sel='FF16211F')
+
+THEMES = {DEFAULT.name: DEFAULT, STBEMU.name: STBEMU, LIVING.name: LIVING}
 
 _CACHE = {}
 

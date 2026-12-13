@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Channel banner over fullscreen video, and the channel number box -->
+<window type="dialog">
+  <zorder>1</zorder>
+  <controls>
+    <control type="group">
+      <visible>String.IsEmpty(Window.Property(digits))</visible>
+      <animation effect="fade" start="0" end="100" time="150">WindowOpen</animation>
+      <animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+      <control type="image">
+        <left>0</left><top>888</top><width>1920</width><height>192</height>
+        <texture colordiffuse="F21B2A2A">white.png</texture>
+      </control>
+      <control type="label">
+        <left>48</left><top>908</top><width>200</width><height>96</height>
+        <font>font_title_main</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(num)]</label>
+      </control>
+      <control type="label">
+        <left>464</left><top>904</top><width>1080</width><height>52</height>
+        <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+        <label>$INFO[Window.Property(name)]</label>
+      </control>
+      <control type="label">
+        <left>464</left><top>958</top><width>1080</width><height>38</height>
+        <font>font13</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+        <label>$INFO[Window.Property(now)]</label>
+      </control>
+      <control type="label">
+        <left>1564</left><top>904</top><width>300</width><height>52</height>
+        <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><align>right</align><aligny>center</aligny>
+        <label>$INFO[System.Time]</label>
+      </control>
+      <control type="label">
+        <left>1564</left><top>958</top><width>300</width><height>38</height>
+        <font>font13</font><textcolor>FFB4C4BF</textcolor><align>right</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(extra)]</label>
+      </control>
+      <control type="image">
+        <left>272</left><top>908</top><width>160</width><height>90</height>
+        <texture border="8" colordiffuse="FF263A39">round.png</texture>
+      </control>
+      <control type="image">
+        <left>284</left><top>914</top><width>136</width><height>78</height>
+        <aspectratio>keep</aspectratio>
+        <texture background="true" fallback="DefaultAddonPVRClient.png">$INFO[Window.Property(logo)]</texture>
+      </control>
+      <control type="image">
+        <left>354</left><top>1014</top><width>1510</width><height>8</height>
+        <texture colordiffuse="FF466059">white.png</texture>
+        <visible>!String.IsEmpty(Window.Property(has_now))</visible>
+      </control>
+      <control type="image" id="10">
+        <left>354</left><top>1014</top><width>1</width><height>8</height>
+        <texture colordiffuse="FFFF8466">white.png</texture>
+        <visible>!String.IsEmpty(Window.Property(has_now))</visible>
+      </control>
+      <control type="label">
+        <left>464</left><top>1032</top><width>1400</width><height>36</height>
+        <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+        <label>$INFO[Window.Property(next)]</label>
+      </control>
+    </control>
+    <control type="group">
+      <left>1364</left><top>56</top>
+      <visible>!String.IsEmpty(Window.Property(digits))</visible>
+      <control type="image">
+        <left>0</left><top>0</top><width>500</width><height>220</height>
+        <texture border="8" colordiffuse="FFF3F5F0">round.png</texture>
+      </control>
+      <control type="label">
+        <left>0</left><top>16</top><width>500</width><height>120</height>
+        <font>font_title_main</font><textcolor>FF16211F</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(digits)]</label>
+      </control>
+      <control type="label">
+        <left>20</left><top>144</top><width>460</width><height>50</height>
+        <font>font13</font><textcolor>FF42524D</textcolor><align>center</align><aligny>center</aligny>
+        <label>$INFO[Window.Property(digits_name)]</label>
+      </control>
+    </control>
+  </controls>
+</window>

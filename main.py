@@ -188,11 +188,31 @@ def play_episode():
 
 
 # -------------------------------------------------------------------- root
-def root():
+def open_in_tv_mode():
+    """Living room look: opening the add-on means TV mode, and so does coming Back to
+    this menu from Films or Series. TV mode covers it, and leaving TV mode leaves it
+    (see living.leave_menu). The menu itself is under Settings there.
+
+    Not when a skin reads it in the background for a widget."""
+    if (theme.name() == theme.SKIN_LIVING and os.path.exists(common.catalog_path())
+            and xbmc.getCondVisibility('Window.IsActive(videos)')):
+        from resources.lib.living import leaving
+        if not leaving():
+            xbmc.executebuiltin('RunPlugin(plugin://%s/?action=tv)' % common.ADDON_ID)
+
+
+def menu():
+    """The whole menu as a list, without opening TV mode (living room look)."""
+    root(tv_mode=False)
+
+
+def root(tv_mode=True):
     if not common.is_configured():
         add_item('[B]Set up your account...[/B]', {'action': 'settings'},
                  art={'icon': 'DefaultAddonService.png'}, folder=False)
         return end('files')
+    if tv_mode:
+        open_in_tv_mode()
     entries = [
         ('TV mode (channels + mini player + guide)', 'tv', 'DefaultAddonPVRClient.png', False),
         ('TV guide (grid)', 'grid', 'DefaultPVRGuide.png', False),
@@ -1533,7 +1553,7 @@ def tm_info():
 ROUTES = {
     'discover_menu': discover_menu, 'discover_list': discover_list, 'tm_info': tm_info,
     'discover_genres': discover_genres, 'discover_decades': discover_decades,
-    'root': root, 'tv': tv, 'settings': settings, 'refresh': refresh, 'account': account,
+    'root': root, 'menu': menu, 'tv': tv, 'settings': settings, 'refresh': refresh, 'account': account,
     'live_cats': live_cats, 'live_list': live_list, 'guide': guide,
     'catchup_cats': catchup_cats, 'catchup_list': catchup_list,
     'catchup_days': catchup_days, 'catchup_progs': catchup_progs,

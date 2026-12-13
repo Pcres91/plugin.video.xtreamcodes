@@ -1,0 +1,591 @@
+# -*- coding: utf-8 -*-
+"""The living room look: TV mode for the sofa.
+
+Differences from the normal TV mode (tvwindow.py):
+  * a menu on the left that never moves, with the viewer's channel groups below it.
+    'All groups' shows every group across the screen, to open, hide or reorder.
+  * the same channel in several qualities is one row ('More' picks the version).
+  * OK on a channel goes straight to fullscreen.
+Nothing needs a long press: an LG remote may not send those over HDMI.
+
+livingpanel.py is the panel shown while watching, livingguide.py the guide. The
+layouts are in resources/skins/living/.
+"""
+import math
+import re
+import threading
+import time
+
+import xbmc
+import xbmcgui
+
+from . import common, customize, groups, logocheck, playback, reminders, theme
+from .catalog import FIND, RECENT, live_rows, search_term
+from .tvwindow import (ACTION_CH_DOWN, ACTION_CH_UP, ACTION_CLOSE, ACTION_CONTEXT, ACTION_PAGE_DOWN,
+                       ACTION_PAGE_UP, CHANNELS, DOWN, GROUPS, UP, TVWindow)
+
+BROWSE, FAV_BUTTON, MORE_BUTTON, SCHEDULE = 110, 401, 402, 500
+ACTION_RIGHT = 2
+MENU_FILE = 'menu_groups.json'      # ids of the groups the viewer put in the menu
+VERSION_FILE = 'versions.json'      # {channel: stream id} of the versions chosen
+MENU_DEFAULT = 4                    # groups shown until the viewer has chosen
+BAR_WIDTH = 620
+LEAVING, LEAVING_MAX = 'xtreamteam.leaving', 8      # property on Home; seconds
+ROWS, ROWS_COMPACT, ROWS_BROWSE = 8, 12, 12
+# Tiles for channels without a logo: (background, text)
+TILES = (('FFE9EEE6', 'FF1F4E5F'), ('FF1F4E5F', 'FFFFFFFF'), ('FF7A2E3A', 'FFFFFFFF'),
+         ('FFE8C66A', 'FF2A2410'), ('FF3B3558', 'FFFFFFFF'), ('FF2F6B45', 'FFFFFFFF'))
+SECTIONS = (('#guide', 'Guide'), ('#films', 'Films'), ('#series', 'Series'),
+            ('#search', 'Search'), ('#settings', 'Settings'))
+LISTS = {'#films': 'vod_cats', '#series': 'series_cats', '#search': 'search_menu&kind=all'}
+OWN = (('#find', 'Find a channel'), ('fav', 'Favourites'), (RECENT, 'Recent'))
+_QUALITY = re.compile(r'\b(UHD|FHD|HD|SD|4K|8K|HEVC|H\.?26[45]|RAW|VIP|BACKUP|LB|HB|LQ|HQ|'
+                      r'\d{3,4}[pi]|\d{2} ?FPS)\b|[\u02b0-\u02b8\u1d2c-\u1d6a\u2070-\u209f]', re.I)
+
+
+# ------------------------------------------------ one row for all versions of a channel
+def version_key(name):
+    """What the versions of a channel have in common: 'Sky News HD', 'Sky News SD' and
+    'Sky News HEVC (1080p)' -> 'sky news'. 'ITV +1' stays apart: it shows something else."""
+    s = re.sub(r'[\[({][\s,/|.-]*[\])}]', ' ', _QUALITY.sub(' ', name or ''))
+    s = re.sub(r'\s+', ' ', s).replace(' +', '+').strip(' -|:/').lower()
+    return s or (name or '').strip().lower()
+
+
+def merge(rows, playing=None):
+    """(rows with one per channel, {stream id shown: all its versions}).
+
+    The version shown is the one playing, else the one chosen before, else the first
+    one without a quality tag (HD, SD, UHD...) in its name, else the first."""
+    if not common.setting_bool('merge_versions'):
+        return list(rows), {}
+    found, order = {}, []
+    for r in rows:
+        key = version_key(r['name'])
+        if key not in found:
+            found[key] = []
+            order.append(key)
+        found[key].append(r)
+    chosen = common.load_json(VERSION_FILE, {})
+    out, versions = [], {}
+    for key in order:
+        same = found[key]
+        row = same[0]
+        if len(same) > 1:
+            by_id = {r['stream_id']: r for r in same}
+            row = (by_id.get(playing) or by_id.get(chosen.get(key))
+                   or next((r for r in same if not _QUALITY.search(r['name'])), row))
+        out.append(row)
+        versions[row['stream_id']] = same
+    return out, versions
+
+
+# ------------------------------------------------------------------ drawing
+def initials(name):
+    """Up to 4 characters that stand for a channel: 'Sky News' -> SN, 'ITV 2 HD' -> ITV2."""
+    words = [''.join(ch for ch in w if ch.isalnum()) for w in search_term(name).split()]
+    words = [w for w in words if w]
+    if not words:
+        return '?'
+    first = words[0]
+    if 2 <= len(first) <= 4 and first.isupper():
+        if len(words) > 1 and words[1].isdigit() and len(first + words[1]) <= 4:
+            return first + words[1]
+        return first
+    if len(words) == 1:
+        return first[:2].upper()
+    return ''.join(w[0] for w in words[:3]).upper()
+
+
+def dress(li, row, logo, num):
+    """Everything a channel's layout draws except its programme."""
+    li.setProperty('num', str(num))
+    if logo:
+        li.setProperty('logo', logo)
+        return
+    back, text = TILES[sum(map(ord, row['name'])) % len(TILES)]
+    li.setProperty('tile', back)
+    li.setProperty('initials', '[COLOR %s]%s[/COLOR]' % (text, initials(row['name'])))
+
+
+def percent(p, now):
+    return int(100 * min(1.0, max(0.0, (now - p['start']) / float(max(1, p['stop'] - p['start'])))))
+
+
+def left_text(p, now):
+    mins = max(1, int(math.ceil((p['stop'] - now) / 60.0)))
+    if mins < 60:
+        return '%d minute%s left' % (mins, '' if mins == 1 else 's')
+    return '%d h %02d min left' % divmod(mins, 60)
+
+
+def on_now(progs, now):
+    return next((p for p in progs or [] if p['start'] <= now < p['stop']), None)
+
+
+
+class LivingWindow(TVWindow):
+    def __init__(self, *args, **kwargs):
+        TVWindow.__init__(self, *args, **kwargs)
+        self.real = []              # the provider's groups, in the viewer's order
+        self.browsing = False       # 'All groups' is on screen
+        self.versions = {}
+        self._logos = logocheck.Checker(self._logo_failed)
+        self.setProperty('compact', '1' if common.setting_bool('compact_rows') else '')
+        self.cat_id = self._start_group()
+
+    def _start_group(self):
+        """Where the viewer was last, else favourites, else the first group."""
+        shown = [c['id'] for c in self.catalog.categories('live') if c['cnt']]
+        favs = bool(live_rows(self.catalog, 'fav'))
+        for last in playback.history()[:1]:
+            if not last.get('adult') and (last.get('cat') in shown or (last.get('cat') == 'fav' and favs)):
+                return last['cat']
+        if favs:
+            return 'fav'
+        return shown[0] if shown else '*'
+
+    # ------------------------------------------------------------- menu
+    def _pinned(self):
+        chosen = common.load_json(MENU_FILE, None)
+        return [g['id'] for g in self.real[:MENU_DEFAULT]] if chosen is None else chosen
+
+    def load_groups(self, keep=False):
+        self.real = [{'id': c['id'], 'name': c['name'], 'cnt': c['cnt'],
+                      'provider_name': c.get('provider_name', c['name'])}
+                     for c in self.catalog.categories('live') if c['cnt']]
+        pinned = self._pinned()
+        menu = [g for g in self.real if g['id'] in pinned]
+        own = [{'id': i, 'name': n} for i, n in OWN]
+        everything = {'id': '*', 'name': 'All channels'}
+        if self.cat_id == '*':
+            menu.append(everything)
+        elif self.cat_id not in pinned:              # opened from 'All groups'
+            menu += [g for g in self.real if g['id'] == self.cat_id]
+        self.groups = ([{'id': i, 'name': n} for i, n in SECTIONS] + own + menu
+                       + [{'id': '#groups', 'name': 'All groups'}])
+        old = self.groups_ctl.getSelectedPosition()
+        items, sel = [], 0
+        for i, g in enumerate(self.groups):
+            li = xbmcgui.ListItem(g['name'], offscreen=True)
+            if i < len(SECTIONS):
+                li.setProperty('section', '1')
+            elif i == len(SECTIONS):
+                li.setProperty('first', '1')
+            if g['id'] == self.cat_id:
+                li.setProperty('active', 'true')
+                sel = i
+            items.append(li)
+        self.groups_ctl.reset()
+        self.groups_ctl.addItems(items)
+        self.groups_ctl.selectItem(old if keep and 0 <= old < len(items) else sel)
+
+    def load_channels(self, cat_id, select_id=None):
+        self.cat_id = cat_id
+        self._stop_browsing()
+        if not cat_id.startswith(FIND) and not any(g['id'] == cat_id for g in self.groups):
+            self.load_groups()
+        TVWindow.load_channels(self, cat_id, select_id)
+        name = next((g['name'] for g in self.groups if g['id'] == cat_id), '')
+        if cat_id.startswith(FIND):
+            name = 'Matches for "%s"' % cat_id[len(FIND):]
+        self.setProperty('header', name)
+        self._show_position(self._selected_idx())
+        self.setProperty('empty', '' if self.rows else {
+            'fav': 'No favourites yet. Press Right on a channel to add it.',
+            RECENT: 'Channels you watch will be listed here.',
+        }.get(cat_id, 'No channel matches.' if cat_id.startswith(FIND) else 'No channels in this group.'))
+        if not self.rows:
+            for key in ('title', 'when', 'now_plot', 'has_now'):
+                self.setProperty(key, '')
+            self.sched = []
+            self.sched_ctl.reset()
+
+    def _live_rows(self, cat_id):
+        rows, self.versions = merge(live_rows(self.catalog, cat_id), self.playing_id)
+        return rows
+
+    def _index_rows(self):
+        """Every version of a channel leads to its row."""
+        for i, r in enumerate(self.rows):
+            for v in self.versions.get(r['stream_id'], ()):
+                self.index.setdefault(v['stream_id'], i)
+
+    def _show_position(self, idx):
+        self.setProperty('position', '%d of %d' % (idx + 1, len(self.rows)) if idx is not None else '')
+
+    # -------------------------------------------------- all groups, across the screen
+    def _browse(self):
+        self.browse_rows = [{'id': '*', 'name': 'All channels'}] + self.real
+        pinned = self._pinned()
+        items, sel = [], 0
+        for i, g in enumerate(self.browse_rows):
+            li = xbmcgui.ListItem(g['name'], '%d' % g['cnt'] if 'cnt' in g else '', offscreen=True)
+            li.setProperty('pinned', '1' if g['id'] in pinned else '')
+            if g['id'] == self.cat_id:
+                sel = i
+            items.append(li)
+        ctl = self.getControl(BROWSE)
+        ctl.reset()
+        ctl.addItems(items)
+        ctl.selectItem(sel)
+        self.browsing = True
+        self.setProperty('browse', '1')
+        self.setFocusId(BROWSE)
+
+    def _stop_browsing(self):
+        if self.browsing:
+            self.browsing = False
+            self.setProperty('browse', '')
+
+    def _group_options(self):
+        """Right on a group in 'All groups'."""
+        ctl = self.getControl(BROWSE)
+        pos = ctl.getSelectedPosition()
+        if not 0 <= pos < len(self.browse_rows):
+            return
+        g = self.browse_rows[pos]
+        gid, pinned = g['id'], self._pinned()
+        options = []
+        if gid != '*':
+            options = [('pin', 'Remove from the menu' if gid in pinned else 'Add to the menu'),
+                       ('hide', 'Hide this group'), ('move', 'Move...'), ('rename', 'Rename...')]
+        options.append(('many', 'Hide or show many groups...'))
+        if common.setting_bool('hide_adult') and common.pin_set():
+            options.append(('adult', 'Hide adult content again' if common.adult_unlocked_until()
+                            else 'Show adult content (PIN)'))
+        pick = xbmcgui.Dialog().contextmenu([label for _, label in options])
+        if pick < 0:
+            return
+        what = options[pick][0]
+        if what == 'pin':
+            ids = [i for i in pinned if i != gid] if gid in pinned else pinned + [gid]
+            common.save_json(MENU_FILE, ids)
+        elif what == 'hide':
+            groups.hide_group('live', gid)
+        elif what == 'move':
+            if not customize.move_group('live', self.real, gid):
+                return
+        elif what == 'rename':
+            if not customize.rename_group('live', gid, g['name'], g['provider_name']):
+                return
+        elif what == 'adult':
+            if common.adult_unlocked_until():
+                common.lock_adult()
+            elif not common.unlock_adult():
+                return
+            self.catalog.hide_adult = common.adult_hidden()
+        elif not groups.manage('live'):
+            return
+        self.catalog.hidden = common.load_hidden()
+        self.load_groups()
+        if self.cat_id not in ('*', 'fav', RECENT) and not self.cat_id.startswith(FIND) \
+                and not any(x['id'] == self.cat_id for x in self.real):
+            self.load_channels(self.real[0]['id'] if self.real else '*', select_id=self.playing_id)
+        self._browse()
+        ctl.selectItem(min(pos, len(self.browse_rows) - 1))
+
+    # ---------------------------------------------------------- menu entries
+    def _find(self):
+        term = (xbmcgui.Dialog().input('Find a channel') or '').strip()
+        if term:
+            self.load_channels(FIND + term)
+            if self.rows:
+                self.setFocusId(CHANNELS)
+
+    def _settings(self):
+        base = 'plugin://%s/?action=' % common.ADDON_ID
+        compact, merged = common.setting_bool('compact_rows'), common.setting_bool('merge_versions')
+        options = (
+            ('Show 8 larger rows' if compact else 'Show 12 smaller rows', 'compact_rows'),
+            ('List every version of a channel (HD, SD...)' if merged
+             else 'Show the versions of a channel (HD, SD...) as one row', 'merge_versions'),
+            ('Sleep timer', 'RunPlugin(%ssleep_timer)' % base),
+            ('Account and status', 'RunPlugin(%saccount)' % base),
+            ('Update channels and guide now', 'RunPlugin(%srefresh)' % base),
+            ('Everything else (catch-up, discover...)', None),
+            ('All settings', 'Addon.OpenSettings(%s)' % common.ADDON_ID))
+        pick = xbmcgui.Dialog().select('Settings', [label for label, _ in options])
+        if pick < 0:
+            return
+        what = options[pick][1]
+        if what is None:
+            self._leave_for('menu')
+        elif '(' in what:
+            xbmc.executebuiltin(what)
+        else:
+            common.addon().setSetting(what, 'false' if common.setting_bool(what) else 'true')
+            self.setProperty('compact', '1' if common.setting_bool('compact_rows') else '')
+            self.load_channels(self.cat_id, select_id=self.playing_id)
+
+    def close(self):
+        _home().setProperty(LEAVING, str(time.time()))      # see leave_menu
+        super().close()
+
+    def _leave_for(self, action):
+        """Open one of the add-on's Kodi lists. Kodi forgets a window that a list opens
+        over, so TV mode closes; Back from the list reaches the add-on's menu, which
+        opens TV mode again. The channel would play on unseen, so it stops."""
+        playback.stop_playback('opened %s' % action)
+        self.then = 'ActivateWindow(Videos,"plugin://%s/?action=%s")' % (common.ADDON_ID, action)
+        self.close()
+
+    def _menu_entry(self):
+        pos = self.groups_ctl.getSelectedPosition()
+        return self.groups[pos] if 0 <= pos < len(self.groups) else None
+
+    def _group_menu(self):
+        self._browse()
+
+    def _hop_group(self, step):
+        """PageUp / PageDown page through the list here (Kodi does it)."""
+
+    # ------------------------------------------------------------ channels
+    def _name(self, idx):
+        row = self.rows[idx]
+        return row['name'] + '  *' if row['stream_id'] in self._favs else row['name']
+
+    def _dress(self, li, row, logo):
+        if logocheck.is_bad(logo):
+            logo = ''
+        dress(li, row, logo, row['num'] or self.index.get(row['stream_id'], 0) + 1)
+
+    def _label(self, li, idx, offline, now_title=None):
+        li.setLabel(self._name(idx))     # the layout colours it: no markup
+        if self.rows[idx]['stream_id'] in offline:
+            li.setLabel2('Offline')
+            li.setProperty('until', '')
+            self._grey.add(idx)
+        elif now_title is not None or idx in self._grey:
+            li.setLabel2(now_title or 'No guide for this channel')
+            self._grey.discard(idx)
+
+    def _dress_now(self, li, idx, progs, now):
+        cur = None if idx in self._grey else on_now(progs, now)
+        li.setProperty('until', 'until %s' % common.fmt_time(cur['stop']) if cur else '')
+        li.setProperty('percent', str(percent(cur, now)) if cur else '0')
+
+    def _logo_failed(self, url):
+        """A logo near the cursor does not load: use the channel's initials."""
+        for i in range(self.view_start, self.view_end):
+            if self.rows[i]['icon'] == url:
+                pos = self._idx_to_pos(i)
+                if pos is not None and pos < self.chan_ctl.size():
+                    li = self.chan_ctl.getListItem(pos)
+                    li.setProperty('logo', '')
+                    self._dress(li, self.rows[i], '')
+
+    def _is_playing(self, row):
+        return (self.playing_id is not None and self.index.get(self.playing_id) == self.index.get(row['stream_id'])
+                and self._our_live_playing())
+
+    def play_channel(self, row, windowed=True):
+        # From 'Recent', Up/Down and the panel continue in the channel's own group:
+        # 'Recent' itself is reordered by every channel watched.
+        own, cat = self.cat_id, self.cat_id
+        if cat == RECENT:
+            cat = playback.own_group(row)
+        self.cat_id = cat
+        try:
+            return TVWindow.play_channel(self, row, windowed)
+        finally:
+            self.cat_id = own
+
+    def _mark_playing(self, sid, select=False):
+        TVWindow._mark_playing(self, sid, select)
+        row = self.catalog.get('live', sid) if sid else None
+        self.setProperty('playing_name', row['name'] if row is not None else '')
+
+    def _page(self, step):
+        """CH+ / CH-: a screenful up or down."""
+        if self.browsing:
+            ctl, size, rows = self.getControl(BROWSE), len(self.browse_rows), ROWS_BROWSE
+            return ctl.selectItem(max(0, min(ctl.getSelectedPosition() + step * rows, size - 1)))
+        idx = self._selected_idx()
+        if idx is not None:
+            rows = ROWS_COMPACT if common.setting_bool('compact_rows') else ROWS
+            self._select_idx(max(0, min(idx + step * rows, len(self.rows) - 1)))
+
+    def _toggle_fav(self, row):
+        added = common.toggle_fav(row['stream_id'])
+        common.notify('Added to favourites' if added else 'Removed from favourites', 2500)
+        if self.cat_id == 'fav':
+            self.load_channels('fav', select_id=self.playing_id)
+            if not self.rows:
+                self.setFocusId(GROUPS)
+        else:
+            self._favs = set(common.load_favs())
+            self._relabel(row['stream_id'])
+            self._show_buttons(row)
+
+    def _show_buttons(self, row):
+        count = len(self.versions.get(row['stream_id'], ()))
+        self.setProperty('fav_button', 'Remove favourite' if row['stream_id'] in common.load_favs()
+                         else 'Add to favourites')
+        self.setProperty('more_button', 'More (%d versions)' % count if count > 1 else 'More')
+
+    def _channel_menu(self):
+        """'More' beside a channel."""
+        idx = self._selected_idx()
+        if idx is None:
+            return
+        row = self.rows[idx]
+        sid = row['stream_id']
+        versions = self.versions.get(sid, [])
+        options = [('version', 'Choose a version (%d)...' % len(versions))] if len(versions) > 1 else []
+        if row['archive']:
+            options.append(('restart', 'Watch from the beginning'))
+        options += [('guide', 'Show in the guide'), ('find', 'Find this channel in all groups')]
+        if self.cat_id != RECENT and not self.cat_id.startswith(FIND):
+            options.append(('move', 'Move channel...'))
+        options.append(('sleep', 'Sleep timer'))
+        pick = xbmcgui.Dialog().contextmenu([label for _, label in options])
+        if pick < 0:
+            return
+        what = options[pick][0]
+        if what == 'version':
+            n = xbmcgui.Dialog().select(row['name'], [v['name'] for v in versions])
+            if n >= 0:
+                chosen = common.load_json(VERSION_FILE, {})
+                chosen[version_key(row['name'])] = versions[n]['stream_id']
+                common.save_json(VERSION_FILE, chosen)
+                self.play_channel(versions[n], windowed=False)
+                self.load_channels(self.cat_id, select_id=versions[n]['stream_id'])
+        elif what == 'restart':
+            self.restart(row)
+        elif what == 'guide':
+            self.open_grid()
+        elif what == 'find':
+            self.load_channels(FIND + search_term(row['name']), select_id=sid)
+            self.setFocusId(CHANNELS)
+        elif what == 'move':
+            if customize.move_channel(self.cat_id, self.rows, sid):
+                self.load_channels(self.cat_id, select_id=sid)
+        else:
+            xbmc.executebuiltin('RunPlugin(plugin://%s/?action=sleep_timer)' % common.ADDON_ID)
+
+    # --------------------------------------------------------------- keys
+    def onAction(self, action):
+        aid = action.getId()
+        if self.browsing and aid in ACTION_CLOSE and not self._digits:
+            self._stop_browsing()
+            return self.setFocusId(GROUPS)
+        if aid in (ACTION_CH_UP, ACTION_CH_DOWN):
+            return self._page(-1 if aid == ACTION_CH_UP else 1)
+        if aid in (ACTION_PAGE_UP, ACTION_PAGE_DOWN):
+            return                       # Kodi pages the list itself
+        if self.getFocusId() == BROWSE:
+            if aid == ACTION_RIGHT or aid in ACTION_CONTEXT:
+                return self._group_options()
+        TVWindow.onAction(self, action)
+
+    def onClick(self, control_id):
+        if control_id == GROUPS:
+            entry = self._menu_entry()
+            gid = entry['id'] if entry else ''
+            if gid in LISTS:
+                return self._leave_for(LISTS[gid])
+            if gid.startswith('#'):
+                return {'#guide': self.open_grid, '#settings': self._settings,
+                        '#find': self._find, '#groups': self._browse}[gid]()
+            self.load_channels(gid, select_id=self.playing_id)
+            return self.setFocusId(CHANNELS) if self.rows else None
+        if control_id == BROWSE:
+            pos = self.getControl(BROWSE).getSelectedPosition()
+            if 0 <= pos < len(self.browse_rows):
+                self.load_channels(self.browse_rows[pos]['id'], select_id=self.playing_id)
+                self.setFocusId(CHANNELS)
+            return None
+        idx = self._pos_to_idx(self.chan_ctl.getSelectedPosition())
+        if control_id == CHANNELS and idx not in (None, UP, DOWN):
+            if not self._is_playing(self.rows[idx]):
+                return self.play_channel(self.rows[idx], windowed=False)   # straight to fullscreen
+            return xbmc.executebuiltin('ActivateWindow(fullscreenvideo)')
+        if control_id == FAV_BUTTON:
+            return self._toggle_fav(self.rows[idx]) if isinstance(idx, int) else None
+        if control_id == MORE_BUTTON:
+            return self._channel_menu()
+        return TVWindow.onClick(self, control_id)
+
+    # ------------------------------------------------ the highlighted channel
+    def _show_channel(self, guide, row, keep_selection=False):
+        now = time.time()
+        self._show_position(self.index.get(row['stream_id']))
+        self._show_buttons(row)
+        self._logos.look([self.rows[i]['icon'] for i in range(
+            max(0, self.index.get(row['stream_id'], 0) - ROWS_COMPACT),
+            min(len(self.rows), self.index.get(row['stream_id'], 0) + ROWS_COMPACT))])
+        past = 24 * 3600 if row['archive'] else 0
+        progs = guide.listings(row['epg_id'], now - past, now + 24 * 3600)
+        cur = on_now(progs, now)
+        self.setProperty('title', cur['title'] if cur else row['name'])
+        self.setProperty('when', '%s to %s, %s' % (
+            common.fmt_time(cur['start']), common.fmt_time(cur['stop']), left_text(cur, now)) if cur
+            else 'Nothing listed right now' if progs else 'No guide for this channel')
+        self.setProperty('now_plot', (cur.get('descr') or '') if cur else '')
+        self.setProperty('has_now', '1' if cur else '')
+        if cur:
+            self.prog_fg.setWidth(max(1, BAR_WIDTH * percent(cur, now) // 100))
+
+        # What is on now is shown above, so the schedule holds the rest.
+        self.sched = [p for p in progs if p is not cur]
+        self.sched_row = row
+        old = self.sched_ctl.getSelectedPosition()
+        items, sel = [], 0
+        for i, p in enumerate(self.sched):
+            title = p['title']
+            if p['start'] <= now:
+                sel = i + 1
+                title += '  (watch again)'
+            elif reminders.has(row['stream_id'], p['start']):
+                title += '  (reminder set)'
+            items.append(xbmcgui.ListItem(title, common.fmt_time(p['start']), offscreen=True))
+        self.sched_ctl.reset()
+        if items:
+            self.sched_ctl.addItems(items)
+            if keep_selection and 0 <= old < len(items):
+                self.sched_ctl.selectItem(old)
+            else:       # what comes next at the top; anything to watch again is above it
+                self.sched_ctl.selectItem(len(items) - 1)
+                self.sched_ctl.selectItem(min(sel, len(items) - 1))
+
+
+def _home():
+    return xbmcgui.Window(10000)
+
+
+def leaving():
+    """TV mode is closing: the menu it covered is being read again, and must not open
+    TV mode once more."""
+    try:
+        return time.time() - float(_home().getProperty(LEAVING) or 0) < LEAVING_MAX
+    except ValueError:
+        return False
+
+
+def leave_menu(then=None):
+    """TV mode has closed. Run `then`, or if the add-on's menu is what TV mode covered,
+    leave that too: it would only open TV mode again.
+
+    Kodi reads the menu again as TV mode closes. Leaving the menu cancels that, and Kodi
+    21 crashes if the menu's script ends at the same moment. So wait until it is read."""
+    root = 'plugin://%s/' % common.ADDON_ID
+    monitor = xbmc.Monitor()
+    quiet = 0
+    for _ in range(int(LEAVING_MAX * 10)):
+        busy = any(xbmc.getCondVisibility(c) for c in (
+            'Container.IsUpdating', 'Window.IsActive(busydialog)',
+            'Window.IsActive(busydialognocancel)'))
+        quiet = 0 if busy else quiet + 1
+        if quiet >= 5:
+            break
+        if monitor.waitForAbort(0.1):
+            return
+    _home().clearProperty(LEAVING)
+    if not playback.window_open():
+        playback.stop_on_exit()     # a channel that was just opening as TV mode closed
+    if then:
+        xbmc.executebuiltin(then)
+    elif (xbmc.getCondVisibility('Window.IsActive(videos)')
+            and xbmc.getInfoLabel('Container.FolderPath') in (root, root + '?', root + '?action=root')):
+        xbmc.executebuiltin('Action(Back)')

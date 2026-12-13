@@ -74,6 +74,7 @@ class TVWindow(xbmcgui.WindowXML):
         self.base = ''
         self._theme = theme.current()
         self._skin_dir = theme.skin_dir(self._theme)
+        self.then = None         # Kodi command to run once the window has closed
         self.preview_on = common.setting_bool('tv_preview')
 
     # ------------------------------------------------------------ setup
@@ -157,12 +158,13 @@ class TVWindow(xbmcgui.WindowXML):
     def load_channels(self, cat_id, select_id=None):
         self.cat_id = cat_id
         self._favs = set(common.load_favs()) if cat_id != 'fav' else set()
-        rows = live_rows(self.catalog, cat_id)
+        rows = self._live_rows(cat_id)
         index = {}
         for i, r in enumerate(rows):
             index.setdefault(r['stream_id'], i)
         self.rows = rows
         self.index = index
+        self._index_rows()
         sel = index.get(select_id, 0) if select_id else 0
         self._build_view(sel)
         self._last_pos = -1
@@ -201,7 +203,9 @@ class TVWindow(xbmcgui.WindowXML):
                 self._grey.add(i)
             else:
                 li = xbmcgui.ListItem(label, offscreen=True)
-            li.setArt({'icon': common.logo(r['icon']) or 'DefaultAddonPVRClient.png'})
+            logo = common.logo(r['icon'])
+            li.setArt({'icon': logo or 'DefaultAddonPVRClient.png'})
+            self._dress(li, r, logo)
             if r['stream_id'] == self.playing_id:
                 li.setProperty('playing', 'true')
             items.append(li)
@@ -253,6 +257,20 @@ class TVWindow(xbmcgui.WindowXML):
         target = self.view_start - 1 if direction == UP else self.view_end
         self._build_view(target)
 
+    # ------------------------------------- hooks for other looks (living.py)
+    def _live_rows(self, cat_id):
+        """The channels to list for a group."""
+        return live_rows(self.catalog, cat_id)
+
+    def _index_rows(self):
+        """self.rows and self.index were set."""
+
+    def _dress(self, li, row, logo):
+        """A channel's list item was made: add what the layout needs."""
+
+    def _dress_now(self, li, idx, progs, now):
+        """The 'now playing' label of row `idx` was filled."""
+
     # ---------------------------------------------------------- helpers
     def _name(self, idx):
         """'12  Channel name', starred if it is a favourite."""
@@ -298,6 +316,7 @@ class TVWindow(xbmcgui.WindowXML):
             if pos is not None and pos < size:
                 self._label(self.chan_ctl.getListItem(pos), i, offline,
                             _now_label(nn.get(rows[i]['epg_id']), now))
+                self._dress_now(self.chan_ctl.getListItem(pos), i, nn.get(rows[i]['epg_id']), now)
                 self._labelled.add(i)
 
     def _zap_state(self):
@@ -564,9 +583,10 @@ class TVWindow(xbmcgui.WindowXML):
                 reminders.toggle(row, p)
                 self._last_pos = -1   # redraw the schedule
 
-    def play_channel(self, row):
+    def play_channel(self, row, windowed=True):
         t0 = time.time()
-        ok = playback.start_live(row, self.cat_id, windowed=True)
+        ok = playback.start_live(row, self.cat_id, windowed=windowed,
+                                 wanted=lambda: not self._stop.is_set())
         common.log('TV mode: %s opened in %.1fs' % (row['name'], time.time() - t0))
         self._relabel(row['stream_id'])
         if ok:
@@ -707,7 +727,10 @@ class TVWindow(xbmcgui.WindowXML):
 
 
 def open_tv(before_show=None):
-    win = TVWindow(theme.TV_XML, common.ADDON_PATH, theme.skin_dir(), '1080i')
+    window = TVWindow
+    if theme.name() == theme.SKIN_LIVING:
+        from .living import LivingWindow as window
+    win = window(theme.TV_XML, common.ADDON_PATH, theme.skin_dir(), '1080i')
     playback.UI['win'] = win
     try:
         if before_show:
@@ -717,4 +740,8 @@ def open_tv(before_show=None):
         playback.UI['win'] = None
         win.close()
         win.catalog.close()
+        then = win.then
         del win
+    if window is not TVWindow:
+        from .living import leave_menu
+        leave_menu(then)

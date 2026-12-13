@@ -51,6 +51,19 @@ def _keys(restart):
     return keys
 
 
+def _panel_keys():
+    """Keys of the living room look while watching: OK shows the channel panel,
+    CH+/CH- change channel and numbers tune. (Up/Down is the separate setting.)"""
+    return ([('keyboard', 'return', 'ok'), ('keyboard', 'enter', 'ok'), ('remote', 'select', 'ok')]
+            + [k for k in _keys(False) if k[2].startswith(('chup', 'chdown', 'digit'))])
+
+
+def panel_wanted():
+    from . import theme
+    return (theme.BY_SETTING.get(theme.setting_skin()) == theme.SKIN_LIVING
+            and common.setting_bool('panel_key'))
+
+
 def _dir():
     return xbmcvfs.translatePath(KEYMAP_DIR)
 
@@ -90,7 +103,7 @@ def resolve(message):
     if not message.startswith(NOTIFY_PREFIX):
         return None
     section, _, name = message[len(NOTIFY_PREFIX):].partition('.')
-    for sec, nm, zap in _keys(True):
+    for sec, nm, zap in _keys(True) + _panel_keys():
         if (sec, nm) == (section, name):
             key, _, d = zap.partition('&amp;d=')
             if not _FALLBACKS:
@@ -100,13 +113,15 @@ def resolve(message):
     return None
 
 
-def build(restart, fast=False):
+def build(restart, fast=False, zap_keys=True, panel=False):
     others = other_mappings()
     _FALLBACKS.clear()
     _FALLBACKS.update(others)
     _FALLBACKS.setdefault(None, None)
     sections = {'keyboard': [], 'remote': []}
-    for section, name, zap in _keys(restart):
+    keys = _keys(restart) if zap_keys else []
+    keys += [k for k in (_panel_keys() if panel else []) if k not in keys]
+    for section, name, zap in keys:
         if fast:
             action = NOTIFY % (common.ADDON_ID, NOTIFY_PREFIX, section, name)
         else:
@@ -115,7 +130,8 @@ def build(restart, fast=False):
             action = ZAP % (common.ADDON_ID, zap, extra)
         sections[section].append('      <%s>%s</%s>' % (name, action, name))
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<!-- Created by %s. Turn off "Up/Down changes channel" in its settings to remove. -->\n'
+            '<!-- Created by %s. Turn off "Up/Down changes channel" and "Channel panel while watching" '
+            'in its settings to remove. -->\n'
             '<keymap>\n  <FullscreenVideo>\n    <keyboard>\n%s\n    </keyboard>\n'
             '    <remote>\n%s\n    </remote>\n  </FullscreenVideo>\n</keymap>\n'
             % (common.ADDON_NAME, '\n'.join(sections['keyboard']), '\n'.join(sections['remote'])))
@@ -130,8 +146,9 @@ def apply():
             os.remove(old_path)
             changed = True
     path = _path()
-    if common.setting_bool('zap_enable'):
-        content = build(common.setting_bool('zap_restart_key'), fast_keys())
+    zap_keys, panel = common.setting_bool('zap_enable'), panel_wanted()
+    if zap_keys or panel:
+        content = build(common.setting_bool('zap_restart_key'), fast_keys(), zap_keys, panel)
         try:
             with open(path, 'r', encoding='utf-8') as f:
                 same = f.read() == content

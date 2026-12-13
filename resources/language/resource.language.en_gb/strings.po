@@ -440,3 +440,31 @@ msgstr ""
 msgctxt "#30176"
 msgid "Turn off if channels are slow to open or lists are slow to fill: a logo host that does not answer keeps Kodi busy for minutes. Logos from a host that does not answer are skipped automatically for ten minutes."
 msgstr ""
+
+msgctxt "#30177"
+msgid "Living room (large text, green)"
+msgstr ""
+
+msgctxt "#30178"
+msgid "Channel panel while watching"
+msgstr ""
+
+msgctxt "#30179"
+msgid "With the Living room skin, while watching a live channel: OK shows what is on, OK again the channels nearby; CH+/CH- change channel and number keys tune. In other full-screen video these keys do what they normally do."
+msgstr ""
+
+msgctxt "#30180"
+msgid "Smaller rows in the channel list"
+msgstr ""
+
+msgctxt "#30181"
+msgid "Living room skin: 12 channels on screen instead of 8."
+msgstr ""
+
+msgctxt "#30182"
+msgid "One row for all versions of a channel"
+msgstr ""
+
+msgctxt "#30183"
+msgid "Living room skin: HD, SD and other copies of a channel in the same group share one row. Press Right on the channel, then More, to pick the version."
+msgstr ""

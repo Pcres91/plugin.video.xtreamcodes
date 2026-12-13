@@ -11,7 +11,7 @@ import uuid
 import xbmc
 import xbmcgui
 
-from . import common, playback
+from . import common, playback, theme
 from .catalog import Catalog, live_rows
 from .playback import live_item, remember_zap
 
@@ -19,7 +19,8 @@ from .playback import live_item, remember_zap
 ZAP_FALLBACK = {'up': 'Action(ChapterOrBigStepForward)', 'down': 'Action(ChapterOrBigStepBack)',
                 'chup': 'Action(SkipNext)', 'chdown': 'Action(SkipPrevious)',
                 'restart': 'Action(Rewind)', 'recall': 'Action(Number0)',
-                'guide': 'ActivateWindow(TVGuide)', 'info': 'Action(Info)'}
+                'guide': 'ActivateWindow(TVGuide)', 'info': 'Action(Info)',
+                'ok': 'Action(OSD)'}
 
 
 def fallback_action(key, fb=None, d='0'):
@@ -73,6 +74,9 @@ def handle(key='up', d='0', fb=None):
         if key in ('info', 'guide') and _recording_key(key):
             return
         return xbmc.executebuiltin(fallback_action(key, fb, d))
+    if key == 'ok':
+        from .livingpanel import open_panel
+        return open_panel(state)
     from . import overlay
     if key == 'digit':
         return fullscreen_digit(state, d)
@@ -107,6 +111,9 @@ def handle(key='up', d='0', fb=None):
     catalog = Catalog(common.catalog_path())
     rows = live_rows(catalog, state['cat'])
     catalog.close()
+    if theme.name() == theme.SKIN_LIVING:      # one step per channel, not per version
+        from .living import merge
+        rows, _ = merge(rows, state['id'])
     if not rows:
         return
     ids = [r['stream_id'] for r in rows]

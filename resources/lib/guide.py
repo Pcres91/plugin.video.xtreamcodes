@@ -38,16 +38,16 @@ def _star():
     return common.star()
 
 
-def now_wrapped(start, now=None, last=None):
+def now_wrapped(start, now=None, last=None, span=SPAN):
     """True when 'now' has just moved past the right edge of the time window.
 
     `last` is the previous check: with it only the crossing itself counts, so a
     window the viewer scrolled back into the past (whose right edge 'now' passed
     long ago) is left where it is instead of jumping back to the present."""
     now = now or time.time()
-    if last is not None and last >= start + SPAN:
+    if last is not None and last >= start + span:
         return False
-    return now >= start + SPAN
+    return now >= start + span
 
 
 def _media(skin):
@@ -66,6 +66,31 @@ def _tex(skin):
 
 
 class GuideWindow(xbmcgui.WindowXML):
+    # Geometry and behaviour another look can change (living.py)
+    ROWS, X0, WIDTH, Y0, ROW_H, SPAN = ROWS, X0, WIDTH, Y0, ROW_H, SPAN
+    BLOCK_GAP = GAP
+    FONT = 'font12'
+    WINDOWED = True        # OK plays in the small video window first
+
+    def _live_rows(self, cat_id):
+        return live_rows(self.catalog, cat_id)
+
+    def _fill_gaps(self, progs, end):
+        """The programmes to draw for a channel between self.start and `end`."""
+        return progs or [{'start': self.start, 'stop': end, 'title': 'No programme information',
+                          'descr': '', 'noinfo': True}]
+
+    def _draw_channel(self, r, row, num, fav):
+        """Channel name and logo of visible row `r` (row None: an empty line)."""
+        logo, label = self.getControl(LOGO + r), self.getControl(NAME + r)
+        if row is None:
+            logo.setImage('')
+            label.setLabel('')
+            return
+        logo.setImage(common.logo(row['icon']))
+        name = '%s  %s' % (num, row['name'])
+        label.setLabel(_star() + name if fav else name)
+
     def __init__(self, *args, **kwargs):
         self._playing_key = None   # catch-up / restart started from here
         self.cat_id = '*'
@@ -98,9 +123,9 @@ class GuideWindow(xbmcgui.WindowXML):
         self._ready = True
         playback.ui_opened()
         self.guide = EPG(common.epg_path())
-        self.rows = live_rows(self.catalog, self.cat_id)
+        self.rows = self._live_rows(self.cat_id)
         if not self.rows:
-            self.rows = live_rows(self.catalog, '*')
+            self.rows = self._live_rows('*')
             self.cat_id = '*'
         now = time.time()
         self.start = int(now // SLOT * SLOT)
@@ -109,7 +134,7 @@ class GuideWindow(xbmcgui.WindowXML):
             if r['stream_id'] == self.select_id:
                 idx = i
                 break
-        self.offset = max(0, min(idx, len(self.rows) - ROWS))
+        self.offset = max(0, min(idx, len(self.rows) - self.ROWS))
         self.focus_row = idx - self.offset
         self.focus_time = now
         name = 'All channels'
@@ -133,7 +158,7 @@ class GuideWindow(xbmcgui.WindowXML):
         while not self._stop.wait(TICK) and not monitor.abortRequested():
             try:
                 tick, last = last, time.time()
-                if now_wrapped(self.start, last, tick):
+                if now_wrapped(self.start, last, tick, self.SPAN):
                     self.start = int(time.time() // SLOT * SLOT)
                     self.draw()
                 else:
@@ -150,39 +175,33 @@ class GuideWindow(xbmcgui.WindowXML):
         t = self._theme
         tex_normal, tex_now, tex_focus = self._tex
         now = time.time()
-        end = self.start + SPAN
+        end = self.start + self.SPAN
         lt = time.localtime(self.start)
         if time.strftime('%Y%m%d', lt) == time.strftime('%Y%m%d'):
             self.setProperty('day', 'Today')
         else:
             self.setProperty('day', time.strftime('%a %d %b', lt))
-        for k in range(4):
+        for k in range(self.SPAN // SLOT):
             self.getControl(TIMES + k).setLabel(common.fmt_time(self.start + k * SLOT))
         reminded = reminders.keys()
         favs = set(common.load_favs()) if self.cat_id != 'fav' else set()
         row_cells = []
-        for r in range(ROWS):
+        for r in range(self.ROWS):
             ci = self.offset + r
-            logo, label = self.getControl(LOGO + r), self.getControl(NAME + r)
             cells = []
             if ci >= len(self.rows):
-                logo.setImage('')
-                label.setLabel('')
+                self._draw_channel(r, None, '', False)
                 row_cells.append(cells)
                 continue
             row = self.rows[ci]
-            logo.setImage(common.logo(row['icon']))
-            name = '%s  %s' % (row['num'] or ci + 1, row['name'])
-            label.setLabel(_star() + name if row['stream_id'] in favs else name)
+            self._draw_channel(r, row, row['num'] or ci + 1, row['stream_id'] in favs)
             progs = self.guide.listings(row['epg_id'], self.start, end) if self.guide.ok else []
-            if not progs:
-                progs = [{'start': self.start, 'stop': end, 'title': 'No programme information',
-                          'descr': '', 'noinfo': True}]
-            y = Y0 + r * ROW_H
+            progs = self._fill_gaps(progs, end)
+            y = self.Y0 + r * self.ROW_H
             for p in progs:
-                x1 = X0 + max(0, p['start'] - self.start) * WIDTH / float(SPAN)
-                x2 = X0 + min(SPAN, p['stop'] - self.start) * WIDTH / float(SPAN)
-                w = int(x2 - x1) - GAP
+                x1 = self.X0 + max(0, p['start'] - self.start) * self.WIDTH / float(self.SPAN)
+                x2 = self.X0 + min(self.SPAN, p['stop'] - self.start) * self.WIDTH / float(self.SPAN)
+                w = int(x2 - x1) - self.BLOCK_GAP
                 if w < 6:
                     continue
                 airing = p['start'] <= now < p['stop'] or p.get('noinfo')
@@ -194,9 +213,9 @@ class GuideWindow(xbmcgui.WindowXML):
                 if reminders.key(row['stream_id'], p['start']) in reminded:
                     title = '» ' + title
                 btn = xbmcgui.ControlButton(
-                    int(x1), y, w, ROW_H - GAP, title,
+                    int(x1), y, w, self.ROW_H - self.BLOCK_GAP, title,
                     focusTexture=tex_focus, noFocusTexture=tex_now if airing else tex_normal,
-                    textOffsetX=12, alignment=ALIGN, font='font12',
+                    textOffsetX=12, alignment=ALIGN, font=self.FONT,
                     textColor=colour, focusedColor=t.text_sel)
                 cells.append((btn, p))
                 self.buttons.append(btn)
@@ -212,8 +231,8 @@ class GuideWindow(xbmcgui.WindowXML):
     def _update_now_line(self):
         now = time.time()
         line = self.getControl(NOW_LINE)
-        if self.start <= now < self.start + SPAN:
-            line.setPosition(int(X0 + (now - self.start) * WIDTH / float(SPAN)), Y0 - 8)
+        if self.start <= now < self.start + self.SPAN:
+            line.setPosition(int(self.X0 + (now - self.start) * self.WIDTH / float(self.SPAN)), self.Y0 - 8)
             line.setVisible(True)
         else:
             line.setVisible(False)
@@ -312,21 +331,21 @@ class GuideWindow(xbmcgui.WindowXML):
                 # Past the first line: show the previous page, cursor on its last line
                 # (the channel just above the one we left).
                 target = self.offset - 1
-                self.offset = max(0, self.offset - ROWS)
+                self.offset = max(0, self.offset - self.ROWS)
                 self.draw()
                 nr = target - self.offset
-            elif nr >= ROWS or self.offset + nr >= len(self.rows):
-                if self.offset + ROWS >= len(self.rows):
+            elif nr >= self.ROWS or self.offset + nr >= len(self.rows):
+                if self.offset + self.ROWS >= len(self.rows):
                     return
                 # Past the last line: show the next page, cursor on its first new line.
-                target = self.offset + ROWS
-                self.offset = min(self.offset + ROWS, max(0, len(self.rows) - ROWS))
+                target = self.offset + self.ROWS
+                self.offset = min(self.offset + self.ROWS, max(0, len(self.rows) - self.ROWS))
                 self.draw()
                 nr = target - self.offset
             self.focus_cell(nr, self.focus_time)
         elif aid in (ACTION_PAGE_UP, ACTION_PAGE_DOWN, ACTION_CH_UP, ACTION_CH_DOWN):
-            page = -ROWS if aid in (ACTION_PAGE_UP, ACTION_CH_UP) else ROWS
-            new = max(0, min(self.offset + page, max(0, len(self.rows) - ROWS)))
+            page = -self.ROWS if aid in (ACTION_PAGE_UP, ACTION_CH_UP) else self.ROWS
+            new = max(0, min(self.offset + page, max(0, len(self.rows) - self.ROWS)))
             if new != self.offset:
                 self.focus_time = max(p['start'], self.start)
                 self.offset = new
@@ -353,14 +372,14 @@ class GuideWindow(xbmcgui.WindowXML):
             # (and on the restart key once it plays), so no question here.
             if choice == 1:
                 self._watch(('restart', row['stream_id'], p['start']), row['name'],
-                            lambda: playback.restart(row, self.cat_id, windowed=True))
+                            lambda: playback.restart(row, self.cat_id, windowed=self.WINDOWED))
             else:
                 self._watch(('live', row['stream_id']), row['name'],
-                            lambda: playback.start_live(row, self.cat_id, windowed=True))
+                            lambda: playback.start_live(row, self.cat_id, windowed=self.WINDOWED))
         elif p['stop'] <= now:
             if row['archive'] and p['start'] >= now - (row['archive_days'] or 0) * 86400:
                 self._watch(('catchup', row['stream_id'], p['start']), row['name'],
-                            lambda: playback.play_programme(row, p, windowed=True))
+                            lambda: playback.play_programme(row, p, windowed=self.WINDOWED))
             else:
                 common.notify('Catch-up is not available for this programme', 3000)
         else:
@@ -423,17 +442,17 @@ class GuideWindow(xbmcgui.WindowXML):
             return
         if acts[c] == 0:
             self._watch(('live', row['stream_id']), row['name'],
-                        lambda: playback.start_live(row, self.cat_id, windowed=True))
+                        lambda: playback.start_live(row, self.cat_id, windowed=self.WINDOWED))
         elif acts[c] == 1:
             self._watch(('restart', row['stream_id'], p['start']), row['name'],
-                        lambda: playback.restart(row, self.cat_id, windowed=True))
+                        lambda: playback.restart(row, self.cat_id, windowed=self.WINDOWED))
         elif acts[c] == 3:
             reminders.toggle(row, p)
             self._redraw_keep(r, p)
         elif acts[c] == 7:
             term = search_term(row['name'])
             self.cat_id = FIND + term
-            self.rows = live_rows(self.catalog, self.cat_id)
+            self.rows = self._live_rows(self.cat_id)
             self.offset = 0
             self.setProperty('header', 'TV guide  -  Matches: %s  [COLOR FF8A94A8](%d)[/COLOR]'
                              % (term, len(self.rows)))
@@ -476,7 +495,10 @@ class GuideWindow(xbmcgui.WindowXML):
 def open_guide(cat_id='*', select_id=None, before_show=None, win=None):
     """win: reuse a GuideWindow (tests, or a caller that already made one)."""
     if win is None:
-        win = GuideWindow(theme.GUIDE_XML, common.ADDON_PATH, theme.skin_dir(), '1080i')
+        window = GuideWindow
+        if theme.name() == theme.SKIN_LIVING:
+            from .livingguide import LivingGuide as window
+        win = window(theme.GUIDE_XML, common.ADDON_PATH, theme.skin_dir(), '1080i')
     win.setup(cat_id, select_id)
     # Opened while a channel plays fullscreen: closing the guide returns to that
     # picture, so the channel keeps playing. Opened from the add-on's own menu

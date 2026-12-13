@@ -44,10 +44,11 @@ def win_for(module, theme_obj):
 for name, t in theme.THEMES.items():
     bad = [f for f in theme.FIELDS if not re.match(r'^[0-9A-Fa-f]{8}$', getattr(t, f))]
     check('theme %s: every colour is AARRGGBB' % name, not bad)
-check('two skins in the settings list: %s' % ([n for n, _ in theme.SKINS],),
-      [n for n, _ in theme.SKINS] == ['default', 'stbemu'])
+check('three skins in the settings list: %s' % ([n for n, _ in theme.SKINS],),
+      [n for n, _ in theme.SKINS] == ['default', 'stbemu', 'living'])
 check('the settings option values match the skins',
       theme.BY_SETTING['0'] == 'default' and theme.BY_SETTING['1'] == 'stbemu'
+      and theme.BY_SETTING['2'] == 'living'
       and theme.BY_SETTING[''] == 'default')
 
 # ------------------------------------------------------- the selected theme

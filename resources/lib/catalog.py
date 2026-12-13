@@ -204,8 +204,11 @@ def search_term(name):
     return s if len(s) >= 2 else (name or '').strip()
 
 
+RECENT = 'recent'      # group id of the channels watched last
+
+
 def live_rows(cat, cat_id):
-    """Channels for a group id: '*' = all, 'fav' = favourites, 'find:<name>' = every
+    """Channels for a group id: '*' = all, 'fav' = favourites, 'recent' = watched last, 'find:<name>' = every
     channel whose name contains <name>, else category id."""
     if cat_id and cat_id.startswith(FIND):
         return cat.search('live', cat_id[len(FIND):])
@@ -216,6 +219,10 @@ def live_rows(cat, cat_id):
             if r is not None:
                 rows.append(r)
         return rows
+    if cat_id == RECENT:
+        from .playback import history
+        rows = [cat.get('live', e.get('id')) for e in history()]
+        return [r for r in rows if r is not None and not r['adult']]
     from .customize import apply_channels
     return apply_channels(cat_id, cat.items('live', None if cat_id in (None, '', '*') else cat_id))
 
