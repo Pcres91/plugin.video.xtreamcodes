@@ -42,6 +42,12 @@ SEARCHES = {'#films': 'vod', '#series': 'series', '#search': 'vod'}     # whose 
 OWN = (('#find', 'Find a channel'), ('fav', 'Favourites'), (RECENT, 'Recent'))
 
 
+def sections():
+    """The top of the menu. Films, Series and Search are shown only if the viewer wants them."""
+    shown = common.setting_bool('show_films')
+    return [s for s in SECTIONS if shown or s[0] not in SEARCHES]
+
+
 # ------------------------------------------------ one row for all versions of a channel
 def merge(rows, playing=None):
     """(rows with one per channel, {stream id shown: all its versions}).
@@ -185,15 +191,16 @@ class LivingWindow(TVWindow):
             menu.append(everything)
         elif self.cat_id not in pinned:              # opened from 'All groups'
             menu += [g for g in self.real if g['id'] == self.cat_id]
-        self.groups = ([{'id': i, 'name': n} for i, n in SECTIONS] + own + menu
+        top = sections()
+        self.groups = ([{'id': i, 'name': n} for i, n in top] + own + menu
                        + [{'id': '#groups', 'name': 'All groups'}])
         old = self.groups_ctl.getSelectedPosition()
         items, sel = [], 0
         for i, g in enumerate(self.groups):
             li = xbmcgui.ListItem(g['name'], offscreen=True)
-            if i < len(SECTIONS):
+            if i < len(top):
                 li.setProperty('section', '1')
-            elif i == len(SECTIONS):
+            elif i == len(top):
                 li.setProperty('first', '1')
             if g['id'] == self.cat_id:
                 li.setProperty('active', 'true')
@@ -348,10 +355,12 @@ class LivingWindow(TVWindow):
             ('Show 8 larger rows' if compact else 'Show 12 smaller rows', 'compact_rows'),
             ('List every version of a channel (HD, SD...)' if merged
              else 'Show the versions of a channel (HD, SD...) as one row', 'merge_versions'),
+            ('Hide Films, Series and Search' if common.setting_bool('show_films')
+             else 'Show Films, Series and Search', 'show_films'),
             ('Sleep timer', 'RunPlugin(%ssleep_timer)' % base),
             ('Account and status', 'RunPlugin(%saccount)' % base),
             ('Update channels and guide now', 'RunPlugin(%srefresh)' % base),
-            ('Everything else (catch-up, discover...)', None),
+            ('Everything else (catch-up, guide search...)', None),
             ('All settings', 'Addon.OpenSettings(%s)' % common.ADDON_ID))
         pick = xbmcgui.Dialog().select('Settings', [label for label, _ in options])
         if pick < 0:
@@ -363,6 +372,10 @@ class LivingWindow(TVWindow):
             xbmc.executebuiltin(what)
         else:
             common.addon().setSetting(what, 'false' if common.setting_bool(what) else 'true')
+            if what == 'show_films':
+                self.load_groups()
+                self.groups_ctl.selectItem([g['id'] for g in self.groups].index('#settings'))
+                return
             self.setProperty('compact', '1' if common.setting_bool('compact_rows') else '')
             self.load_channels(self.cat_id, select_id=self.playing_id)
 

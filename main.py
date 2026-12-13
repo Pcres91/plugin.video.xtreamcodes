@@ -206,6 +206,9 @@ def menu():
     root(tv_mode=False)
 
 
+FILM_ENTRIES = ('Movies', 'Series', 'Discover (ratings, trending, popular)', 'Search')
+
+
 def root(tv_mode=True):
     if not common.is_configured():
         add_item('[B]Set up your account...[/B]', {'action': 'settings'},
@@ -228,10 +231,13 @@ def root(tv_mode=True):
         ('Update channels and EPG now', 'refresh', 'DefaultAddonsUpdates.png', False),
         ('Settings', 'settings', 'DefaultAddonProgram.png', False),
     ]
-    if trakt.linked():
+    films = common.setting_bool('show_films')
+    if not films:
+        entries = [e for e in entries if e[0] not in FILM_ENTRIES]
+    if films and trakt.linked():
         entries.insert(4, ('In-progress shows (Trakt)', 'trakt_shows&which=progress',
                            'DefaultInProgressShows.png', True))
-    if watching.load():
+    if films and watching.load():
         entries.insert(4, ('Continue watching', 'continue', 'DefaultInProgressShows.png', True))
     if common.setting_bool('hide_adult') and common.pin_set():
         until = common.adult_unlocked_until()

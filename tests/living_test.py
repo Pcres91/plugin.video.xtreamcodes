@@ -27,7 +27,7 @@ S.update(server='http://127.0.0.1:%d' % srv.server_address[1], username='u', pas
          epg_enable='true', epg_past_days='2', hide_adult='true', page_size='0',
          check_stream='false', check_timeout='3', mark_offline='true', live_format='0',
          skin='2', merge_versions='true', compact_rows='false', panel_key='true', zap_enable='false', zap_fast='true', show_logos='false',
-         tv_autoplay='false', zap_debounce='0')
+         tv_autoplay='false', zap_debounce='0', show_films='true')
 
 from resources.lib import searchpage, common, keymap, living, livingguide, livingpanel   # noqa: E402
 from resources.lib import logocheck, overlay, playback, sync, theme, zapper   # noqa: E402
@@ -82,6 +82,15 @@ check('header and position: %s, %s' % (w._props['header'], w._props['position'])
 def press(gid, win=w):
     win.getControl(100).sel = [x['id'] for x in win.groups].index(gid)
     win.onClick(100)
+
+
+for shown in ('false', 'true'):
+    xbmcgui.Dialog.ANSWERS[:] = [2]      # 'Hide' or 'Show Films, Series and Search'
+    press('#settings')
+    first = ['Settings', 'Find a channel'] if shown == 'false' else ['Films', 'Series', 'Search', 'Settings']
+    check('Films, Series and Search go and come back together: %s' % labels(g)[:4],
+          S['show_films'] == shown and labels(g)[:len(first)] == first
+          and w.groups[g.sel]['id'] == '#settings' and g.items[0].getProperty('section') == '1')
 
 
 press('2')

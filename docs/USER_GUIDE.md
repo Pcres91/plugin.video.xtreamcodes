@@ -68,6 +68,9 @@ channels and starts playing the last one you watched.
 
 ## 3. The main menu
 
+Movies, Series, Discover, Search, Continue watching and In-progress shows are hidden until you
+turn on **Show Films, Series and Search** in the settings.
+
 | Entry | What it does |
 |---|---|
 | TV mode | Full-screen channel list with a mini player and the programme schedule. The best way to watch live TV. |

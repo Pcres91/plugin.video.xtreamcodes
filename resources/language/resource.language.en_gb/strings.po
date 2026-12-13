@@ -468,3 +468,11 @@ msgstr ""
 msgctxt "#30183"
 msgid "Living room skin: HD, SD and other copies of a channel in the same group share one row. Press Right on the channel, then More, to pick the version."
 msgstr ""
+
+msgctxt "#30184"
+msgid "Show Films, Series and Search"
+msgstr ""
+
+msgctxt "#30185"
+msgid "Puts Films, Series and Search in the menu. When off, NeoTV only shows live TV, the guide and catch-up."
+msgstr ""
