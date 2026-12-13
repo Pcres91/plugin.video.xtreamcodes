@@ -22,7 +22,6 @@ PANEL_BAR = 1808
 ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN = 1, 2, 3, 4
 ACTION_CLOSE = (10, 92)
 ACTION_NEXT, ACTION_PREVIOUS = (5, 184), (6, 185)      # PageUp or CH+ / PageDown or CH-
-ACTION_DIGITS = range(58, 68)
 PROP_PANEL = common.ADDON_ID + '.panel'   # when the panel was opened: one at a time
 
 
@@ -104,8 +103,8 @@ class Panel(xbmcgui.WindowXMLDialog):
             self._finish(('key', 'chup', '0'))
         elif aid in ACTION_PREVIOUS:
             self._finish(('key', 'chdown', '0'))
-        elif aid in ACTION_DIGITS:
-            self._finish(('key', 'digit', str(aid - 58)))
+        elif aid in common.ACTION_DIGITS:
+            self._finish(('key', 'digit', str(common.ACTION_DIGITS[aid])))
         elif not self.strip and aid == ACTION_LEFT:
             self._finish('recall')
         elif not self.strip and aid == ACTION_RIGHT:

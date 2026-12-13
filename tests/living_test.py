@@ -104,6 +104,12 @@ check('find a channel: %s' % labels(c), labels(c) == ['Movie Box'] and w._props[
 xbmcgui.Dialog.ANSWERS[:] = ['zzz']
 press('#find')
 check('nothing found says so', w._props['empty'] == 'No channel matches.')
+typed = []
+for n in (59, 60, 67, 142, 149):
+    w.onAction(xbmcgui.Action(n))
+    typed.append(w._digits)
+    w._clear_digits()
+check('number keys work from a keyboard or a remote: %s' % typed, typed == ['1', '2', '9', '2', '9'])
 
 # ------------------------------------------------------------ all groups
 press('#groups')
@@ -370,6 +376,13 @@ panel(press_key(1))
 check('Left: the previous channel', xbmc.Player.PLAYED[-1][1] == '2  Movie Box')
 panel(press_key(184))
 check('CH+ works with the bar up', xbmc.Player.PLAYED and xbmc.Player.PLAYED[-1][1] == '3  Sport HD')
+sent = []
+real_digit, zapper.fullscreen_digit = zapper.fullscreen_digit, lambda state, d: sent.append(str(d))
+for n in (58, 60, 67, 142, 149):
+    panel(press_key(n))
+zapper.fullscreen_digit = real_digit
+check('number keys work with the bar up, from a keyboard or a remote: %s' % sent,
+      sent == ['0', '2', '9', '2', '9'])
 panel(press_key(4))
 check('Down opens the player controls', xbmc.BUILTINS == ['Action(OSD)'])
 panel(press_key(3))

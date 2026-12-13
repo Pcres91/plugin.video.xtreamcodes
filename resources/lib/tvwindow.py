@@ -22,7 +22,6 @@ GROUPS, CHANNELS, SCHEDULE, PROG_FG = 100, 200, 500, 406
 PROG_WIDTH = 830
 ACTION_CLOSE = (10, 92)   # ACTION_PREVIOUS_MENU, ACTION_NAV_BACK
 ACTION_CONTEXT = (117,)   # ACTION_CONTEXT_MENU (C key / long press)
-ACTION_DIGITS = range(58, 68)   # ACTION_REMOTE_0 .. ACTION_REMOTE_9
 ACTION_INFO = (11,)             # ACTION_SHOW_INFO: opens the grid guide
 ACTION_CH_UP, ACTION_CH_DOWN = 184, 185   # CH+ / CH-: next / previous channel
 ACTION_PAGE_UP, ACTION_PAGE_DOWN = 5, 6   # PageUp / PageDown: next / previous group
@@ -353,8 +352,8 @@ class TVWindow(xbmcgui.WindowXML):
                 self._clear_digits()
             else:
                 self.close()
-        elif aid in ACTION_DIGITS:
-            self._digit(aid - 58)
+        elif aid in common.ACTION_DIGITS:
+            self._digit(common.ACTION_DIGITS[aid])
         elif aid == ACTION_CH_UP:
             self._hop(1)
         elif aid == ACTION_CH_DOWN:

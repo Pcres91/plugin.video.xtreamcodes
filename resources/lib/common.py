@@ -25,6 +25,11 @@ FANART = os.path.join(ADDON_PATH, 'fanart.jpg')
 # provider expects a different string.
 TIVIMATE_UA = 'TiviMate/5.3.3 (Android 12)'
 
+# Number keys in a window's onAction: {action: number}. Kodi sends Number0-9 for a
+# keyboard's keys (and most CEC remotes), but JumpSMS2-9 for those of a remote.
+ACTION_DIGITS = {58 + n: n for n in range(10)}
+ACTION_DIGITS.update({140 + n: n for n in range(2, 10)})
+
 # Home-window properties used to talk to the background service.
 PROP_REQUEST = ADDON_ID + '.sync_request'   # value: 'full' | 'catalog' | 'epg'
 PROP_SYNCING = ADDON_ID + '.syncing'
