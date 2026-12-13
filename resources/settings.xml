@@ -411,6 +411,12 @@
           <default>false</default>
           <control type="toggle"/>
         </setting>
+        <setting id="background" type="integer" label="30186" help="30187">
+          <level>0</level>
+          <default>80</default>
+          <constraints><minimum>0</minimum><step>5</step><maximum>100</maximum></constraints>
+          <control type="slider" format="percentage"><popup>false</popup></control>
+        </setting>
         <setting id="show_films" type="boolean" label="30184" help="30185">
           <level>0</level>
           <default>false</default>

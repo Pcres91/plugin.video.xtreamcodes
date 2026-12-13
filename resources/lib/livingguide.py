@@ -12,7 +12,7 @@ import xbmcgui
 from . import common, logocheck, reminders
 from .catalog import FIND, RECENT, live_rows
 from .guide import ACTION_CLOSE, ACTION_DOWN, ACTION_LEFT, ACTION_UP, SLOT, GuideWindow
-from .living import TILES, initials, left_text, merge
+from .living import TILES, background, initials, left_text, merge
 
 DAYS = 400
 LOGO, NAME, NUM, TILE, INITIALS = 110, 120, 130, 140, 150      # + visible row
@@ -24,6 +24,10 @@ class LivingGuide(GuideWindow):
     BLOCK_GAP = 6
     FONT = 'font13'
     WINDOWED = False        # OK goes straight to fullscreen
+
+    def __init__(self, *args, **kwargs):
+        GuideWindow.__init__(self, *args, **kwargs)
+        background()
 
     def _live_rows(self, cat_id):
         return merge(live_rows(self.catalog, cat_id), self.select_id)[0]

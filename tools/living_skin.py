@@ -113,7 +113,8 @@ def button(id,x,y,w,h,text,nav):
 OPEN='!String.IsEmpty(Container(100).ListItem.Property(active))'
 # Kodi on a Raspberry Pi draws video full size behind the page, whatever size is asked for. So
 # there is no small picture: the channel shows through the whole page.
-SEE='CC'+BG[2:]
+# How much shows is a setting: see background() in living.py.
+SEE='$INFO[Window(home).Property(xtreamteam.background)]'
 def behind(attr=''): return '\n'.join([f'<control type="videowindow"{attr}>\n  {box(0,0,1920,1080)}\n  <visible>Player.HasVideo</visible>\n</control>',
     rect(0,0,1920,1080,SEE,'Player.HasVideo',False), rect(0,0,1920,1080,BG,'!Player.HasVideo',False)])
 def status(x,y,w,idle): # what is playing, or starting

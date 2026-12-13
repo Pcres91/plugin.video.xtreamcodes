@@ -177,6 +177,8 @@ def tick(monitor, win, scrobbler):
     if monitor.settings_changed:
         monitor.settings_changed = False
         apply_keymap()
+        from resources.lib import living
+        living.background()       # shown at once if TV mode is open
     mode = win.getProperty(common.PROP_REQUEST) or None
     if mode:
         win.clearProperty(common.PROP_REQUEST)

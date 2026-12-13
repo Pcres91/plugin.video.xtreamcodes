@@ -31,6 +31,7 @@ VERSION_FILE = 'versions.json'      # {channel: stream id} of the versions chose
 MENU_DEFAULT = 4                    # groups shown until the viewer has chosen
 BAR_WIDTH = 620
 PLACE = 'xtreamteam.place'          # property on Home: the group to come back to
+BACKGROUND = 'xtreamteam.background'     # property on Home: a colour
 LEAVING, LEAVING_MAX = 'xtreamteam.leaving', 8      # property on Home; seconds
 ROWS, ROWS_COMPACT, ROWS_BROWSE = 8, 12, 12
 # Tiles for channels without a logo: (background, text)
@@ -46,6 +47,16 @@ def sections():
     """The top of the menu. Films, Series and Search are shown only if the viewer wants them."""
     shown = common.setting_bool('show_films')
     return [s for s in SECTIONS if shown or s[0] not in SEARCHES]
+
+
+def solid():
+    """How solid the menu and the guide are over a channel, in % (100: it is not seen)."""
+    return min(100, max(0, common.setting_int('background', 80)))
+
+
+def background():
+    """Give the layouts the colour behind the menu and the guide while a channel plays."""
+    _home().setProperty(BACKGROUND, '%02X%s' % (round(solid() * 2.55), theme.LIVING.menu_bg[2:]))
 
 
 # ------------------------------------------------ one row for all versions of a channel
@@ -124,6 +135,7 @@ def on_now(progs, now):
 class LivingWindow(TVWindow):
     def __init__(self, *args, **kwargs):
         TVWindow.__init__(self, *args, **kwargs)
+        background()
         self.real = []              # the provider's groups, in the viewer's order
         self.browsing = False       # 'All groups' is on screen
         self.versions = {}
@@ -357,6 +369,7 @@ class LivingWindow(TVWindow):
              else 'Show the versions of a channel (HD, SD...) as one row', 'merge_versions'),
             ('Hide Films, Series and Search' if common.setting_bool('show_films')
              else 'Show Films, Series and Search', 'show_films'),
+            ('Menu background: %d%%' % solid(), 'background'),
             ('Sleep timer', 'RunPlugin(%ssleep_timer)' % base),
             ('Account and status', 'RunPlugin(%saccount)' % base),
             ('Update channels and guide now', 'RunPlugin(%srefresh)' % base),
@@ -368,6 +381,14 @@ class LivingWindow(TVWindow):
         what = options[pick][1]
         if what is None:
             self._leave_for('action=menu')
+        elif what == 'background':
+            levels = list(range(100, -1, -10))
+            at = min(range(len(levels)), key=lambda i: abs(levels[i] - solid()))
+            pick = xbmcgui.Dialog().select('Menu background', [
+                '%d%%%s' % (n, ' (TV hidden)' if n == 100 else '') for n in levels], preselect=at)
+            if pick >= 0:
+                common.addon().setSetting(what, str(levels[pick]))
+                background()
         elif '(' in what:
             xbmc.executebuiltin(what)
         else:

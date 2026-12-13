@@ -93,6 +93,16 @@ for shown in ('false', 'true'):
           and w.groups[g.sel]['id'] == '#settings' and g.items[0].getProperty('section') == '1')
 
 
+for value, want in (('', 'CC1B2A2A'), ('100', 'FF1B2A2A'), ('0', '001B2A2A')):
+    S['background'] = value
+    living.background()
+    got = xbmcgui.Window(10000).getProperty('xtreamteam.background')
+    check('background %s%%: %s' % (value or 'not set', got), got == want)
+xbmcgui.Dialog.ANSWERS[:] = [3, 5]      # 'Menu background', '50%'
+press('#settings')
+check('background chosen in the menu: %s' % S['background'], S['background'] == '50'
+      and xbmcgui.Window(10000).getProperty('xtreamteam.background') == '7F1B2A2A')
+
 press('2')
 check('OK on a group shows it', labels(c) == ['Sport HD', 'Kids'] and w._focus == 200)
 asked, stopped = [], []

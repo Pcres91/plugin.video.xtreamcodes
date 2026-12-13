@@ -476,3 +476,11 @@ msgstr ""
 msgctxt "#30185"
 msgid "Puts Films, Series and Search in the menu. When off, NeoTV only shows live TV, the guide and catch-up."
 msgstr ""
+
+msgctxt "#30186"
+msgid "Menu background"
+msgstr ""
+
+msgctxt "#30187"
+msgid "How solid the menu and guide are while a channel plays. At 100% the channel is hidden. Press OK, then Left or Right, to change it."
+msgstr ""
