@@ -376,12 +376,9 @@ class LivingWindow(TVWindow):
     def _search(self, kind):
         """The search page, over TV mode: the channel plays on."""
         from .searchpage import open_search
-        then = open_search(kind)
-        self._last_pos = -1         # show the highlighted channel again
+        then = self._over(lambda: open_search(kind))
         if then:
             self._leave_for(then)
-        elif not self._stop.is_set():
-            self.setFocusId(GROUPS)     # where the viewer was
 
     def _leave_for(self, args):
         """Open one of the add-on's Kodi lists. Kodi forgets a window that a list opens
@@ -412,8 +409,20 @@ class LivingWindow(TVWindow):
         if gid == self.cat_id:
             return self.open_grid()
         from .guide import open_guide
-        open_guide(gid, self.playing_id)
+        self._over(lambda: open_guide(gid, self.playing_id))
+
+    def open_grid(self):
+        self._over(lambda: TVWindow.open_grid(self))
+
+    def _over(self, show):
+        """Show a page over TV mode. Kodi then highlights the channels: put the highlight
+        back where it was."""
+        focus = self.getFocusId()
+        result = show()
         self._last_pos = -1
+        if not self._stop.is_set():
+            self.setFocusId(focus)
+        return result
 
     def _hop_group(self, step):
         """PageUp / PageDown page through the list here (Kodi does it)."""
