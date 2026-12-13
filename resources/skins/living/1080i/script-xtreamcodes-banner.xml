@@ -9,7 +9,7 @@
       <animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
       <control type="image">
         <left>0</left><top>888</top><width>1920</width><height>192</height>
-        <texture colordiffuse="F21B2A2A">white.png</texture>
+        <texture colordiffuse="FF1B2A2A">white.png</texture>
       </control>
       <control type="label">
         <left>48</left><top>908</top><width>200</width><height>96</height>

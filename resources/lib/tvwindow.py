@@ -25,6 +25,7 @@ ACTION_CONTEXT = (117,)   # ACTION_CONTEXT_MENU (C key / long press)
 ACTION_INFO = (11,)             # ACTION_SHOW_INFO: opens the grid guide
 ACTION_CH_UP, ACTION_CH_DOWN = 184, 185   # CH+ / CH-: next / previous channel
 ACTION_PAGE_UP, ACTION_PAGE_DOWN = 5, 6   # PageUp / PageDown: next / previous group
+REST = 0.12          # seconds between looks at the cursor while it moves
 PREVIEW_WAIT = 2.0   # seconds the cursor has to rest before the preview tunes
 # Big groups (e.g. 40,000 channels in 'All channels') are shown as a window of
 # VIEW channels around the cursor that moves as you scroll, so opening stays fast.
@@ -54,6 +55,7 @@ class TVWindow(xbmcgui.WindowXML):
         self.sched_row = None
         self._last_pos = -1
         self._stop = threading.Event()
+        self._wake = threading.Event()      # a key was pressed: the worker looks at once
         self._thread = None
         self._ready = False
         self._digits = ''
@@ -117,6 +119,7 @@ class TVWindow(xbmcgui.WindowXML):
                     autoplay = row
                     self.cat_id = last.get('cat') or '*'
                     break
+        self.cat_id = self._opening_group(self.cat_id)
         self._synced_id = (state or {}).get('id')
         self.load_groups()
         t_groups = time.time()
@@ -271,6 +274,10 @@ class TVWindow(xbmcgui.WindowXML):
         self._build_view(target)
 
     # ------------------------------------- hooks for other looks (living.py)
+    def _opening_group(self, cat_id):
+        """The group to open with; cat_id is that of the channel watched last."""
+        return cat_id
+
     def _live_rows(self, cat_id):
         """The channels to list for a group."""
         return live_rows(self.catalog, cat_id)
@@ -360,6 +367,7 @@ class TVWindow(xbmcgui.WindowXML):
 
     # ---------------------------------------------------------- actions
     def onAction(self, action):
+        self._wake.set()
         aid = action.getId()
         if aid in ACTION_CLOSE:
             if self._digits:          # Back cancels a half-typed number
@@ -550,6 +558,7 @@ class TVWindow(xbmcgui.WindowXML):
 
     def close(self):
         self._stop.set()
+        self._wake.set()
         if getattr(self, '_ui_done', False):   # onAction Back, then doModal returns
             return      # closing again would step a second window back
         self._ui_done = True
@@ -619,21 +628,25 @@ class TVWindow(xbmcgui.WindowXML):
     def _worker(self, autoplay=None):
         """Keeps the screen in step with what is playing.
 
-        Two ways of working, so a slow box stays responsive:
-          * sleeping 0.12 s between checks while the user is scrolling (the cursor
-            has to follow at once), or
-          * sleeping 0.5 s when the cursor has been still for a while and nothing
-            is playing, so the box is not woken 8 times a second for nothing.
+        A key press wakes it. The details of a channel are read once the cursor has
+        rested on it for REST seconds, so that drawing them never holds up the next
+        press, and twice a second while a key is held down. Otherwise it looks three
+        times a second, so the box is not woken for nothing.
         """
         monitor = xbmc.Monitor()
         guide = EPG(common.epg_path())
         last_refresh = time.time()
         last_move = time.time()
-        idle = False
+        seen, moving = None, 0.0    # where the cursor was last time; when it left the channel shown
         try:
             if autoplay is not None and not self._stop.is_set():
+                idx = self._selected_idx()
+                if idx is not None:     # opening the channel takes seconds
+                    self._last_pos = idx
+                    self._show_channel(guide, self.rows[idx])
                 self.play_channel(autoplay)   # after the window is up, so it never blocks it
             while not self._stop.is_set() and not monitor.abortRequested():
+                self._wake.clear()
                 # Follow channel changes made elsewhere (Up/Down or numbers in
                 # fullscreen, the guide, a failed start): the cursor goes to the
                 # channel last tuned, even if it is not playing any more.
@@ -651,8 +664,14 @@ class TVWindow(xbmcgui.WindowXML):
                 if idx in (UP, DOWN):
                     self._shift(idx)
                     last_move = time.time()
+                elif (idx is not None and idx != self._last_pos and self._last_pos != -1
+                      and idx != seen and not (moving and time.time() - moving >= 0.5)):
+                    seen = idx          # moving: wait for it to rest
+                    last_move = time.time()
+                    moving = moving or last_move
                 elif idx is not None and idx != self._last_pos:
-                    self._last_pos = idx
+                    self._last_pos = seen = idx
+                    moving = 0.0
                     last_move = time.time()
                     self._preview_at = last_move
                     self._fill_labels(guide, idx)
@@ -665,8 +684,10 @@ class TVWindow(xbmcgui.WindowXML):
                     if idx is not None:
                         self._fill_labels(guide, idx, force=True)
                         self._show_channel(guide, rows[idx], keep_selection=True)
-                idle = xbmc.Player().isPlayingVideo()
-                self._stop.wait(0.5 if idle else (0.12 if time.time() - last_move < 1.5 else 0.3))
+                if time.time() - last_move < 1.5:
+                    self._stop.wait(REST)
+                else:
+                    self._wake.wait(0.3)
         except Exception as e:   # window closed underneath us
             common.log('TV window worker stopped: %s' % e)
         finally:

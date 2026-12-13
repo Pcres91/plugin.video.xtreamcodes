@@ -143,7 +143,7 @@ tv=[rect(0,0,1920,1080,BG,round=False),
  button(402,1564,726,300,52,f'$INFO[{W}(more_button)]','<onleft>401</onleft><onright>402</onright><onup>402</onup><ondown>500</ondown>'),
  lst(500,1244,796,620,208,620,52,sch(False,''),both(sch,500),f'<onleft>200</onleft><onup>401</onup><ondown>500</ondown>\n  <visible>{NOBROWSE}</visible>'),
  f'<control type="textbox">\n  {box(1244,520,620,300)}\n  <font>font13</font><textcolor>{GREY}</textcolor>\n  <label>OK opens a group.[CR][CR]Right lets you add it to the menu, hide it, move it or rename it, or hide many groups at once.</label>\n  <visible>{ISBROWSE}</visible>\n</control>',
- label(396,1016,1468,36,'font12',GREY,hint([('OK','Watch'),('Right','Favourite, versions, later'),('Left','Groups and menu'),('CH+ CH-','Page')]),'Control.HasFocus(200)'),
+ label(396,1016,1468,36,'font12',GREY,hint([('OK','Watch'),('Right','Favourite, versions, later'),('Left','Groups and menu'),('CH+ CH-','Page'),('Back','Close')]),'Control.HasFocus(200)'),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Open'),('Right','Channels'),('Back','Close')]),'Control.HasFocus(100)'),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Open'),('Right','Options'),('CH+ CH-','Page'),('Back','Return to the menu')]),'Control.HasFocus(110)'),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Choose'),('Down','What is on later'),('Left','Channels')]),'Control.HasFocus(401) | Control.HasFocus(402)'),
@@ -157,7 +157,7 @@ def card(on):
 def group(cond,parts): return f'<control type="group">\n  <visible allowhiddenfocus="true">{cond}</visible>\n{ind(parts,2)}\n</control>'
 HL=f'!String.IsEmpty({W}(left))'
 def slim(title,line,rt,rb): # shared with the banner
-    return [rect(0,888,1920,192,'F21B2A2A',round=False),
+    return [rect(0,888,1920,192,'FF1B2A2A',round=False),
      label(48,908,200,96,'font_title_main',TXT,f'$INFO[{W}(num)]','','center')]+[
      label(464,904,1080,52,'font_head_bold',TXT,title), label(464,958,1080,38,'font13',GREY,line),
      label(1564,904,300,52,'font_head_bold',TXT,rt,'','right'), label(1564,958,300,38,'font13',GREY,rb,'','right')]
@@ -167,7 +167,7 @@ pn=['<!-- first OK: what is on -->',
   label(56,1034,1808,34,'font12',GREY,hint([('OK','Channels'),('Left','Previous channel'),('Up','All channels'),('Down','Sound and subtitles')])),
   f'<control type="button" id="20">\n  {box(-200,-200,10,10)}\n</control>']),
  '<!-- second OK: the channels nearby -->',
- group(f'!String.IsEmpty({W}(strip))',[rect(0,668,1920,412,'F21B2A2A',round=False)]+tile(56,700,160,90,'font_head_bold',W)+[
+ group(f'!String.IsEmpty({W}(strip))',[rect(0,668,1920,412,'FF1B2A2A',round=False)]+tile(56,700,160,90,'font_head_bold',W)+[
  label(244,698,1200,54,'font_head_bold',TXT,f'$INFO[{W}(title)]'),
  label(244,752,1200,38,'font13',GREY,f'$INFO[{W}(line)]'),
  label(1564,698,300,54,'font_head_bold',TXT,'$INFO[System.Time]','','right'),

@@ -122,8 +122,10 @@ check('number keys work from a keyboard or a remote: %s' % typed, typed == ['1',
 
 # ------------------------------------------------------------ all groups
 press('#groups')
-check('all groups with counts: %s' % [(i.label, i.l2) for i in b.items],
-      [(i.label, i.l2) for i in b.items] == [('All channels', ''), ('News', '5'), ('Sport', '2')]
+check('the menu marks All groups while it is open',
+      [i.label for i in g.items if i.props.get('active')] == ['All groups'])
+check('all groups with counts, versions as one: %s' % [(i.label, i.l2) for i in b.items],
+      [(i.label, i.l2) for i in b.items] == [('All channels', ''), ('News', '3'), ('Sport', '2')]
       and w._focus == 110 and w._props['browse'] == '1')
 
 
@@ -147,12 +149,25 @@ w.catalog.hidden = {}
 w.load_groups()
 w._browse()
 w.onAction(xbmcgui.Action(92))
+check('and the open group again after Back', [i.label for i in g.items if i.props.get('active')]
+      == [x['name'] for x in w.groups if x['id'] == w.cat_id])
 check('Back returns to the menu, not out', not w.closed and w._focus == 100 and not w._props['browse'])
 press('#groups')
 b.sel = 0
 w.onClick(110)
 check('OK opens a group: all channels', w.cat_id == '*' and len(c.items) == 5 and 'All channels' in labels(g)
       and not w._props['browse'])
+
+real_rows, during = w._live_rows, {}
+w._live_rows = lambda cat: (during.update(header=w._props['header'], rows=len(c.items), browse=w._props['browse']),
+                            real_rows(cat))[1]
+press('#groups')
+b.sel = 2
+w.onClick(110)
+check('choosing a group shows its name and no old channels while it is read: %s' % during,
+      during == {'header': 'Sport', 'rows': 0, 'browse': ''} and labels(c) == ['Sport HD', 'Kids'])
+w._live_rows = real_rows
+w.load_channels('*')
 
 # --------------------------------------------------------------- channels
 w._last_pos = -1
@@ -176,6 +191,38 @@ w._last_pos = -1
 time.sleep(0.4)
 check('without catch-up only what is later is listed',
       all(p['start'] > time.time() for p in w.sched) and len(w.sched) > 3)
+c.sel = 0
+w.onAction(xbmcgui.Action(3))
+time.sleep(0.3)
+check('a key press brings the details of the new channel: %s' % w._props['position'],
+      w._props['position'] == '1 of 5')
+shown, w._show_channel = [], lambda guide, row, keep_selection=False: shown.append(row['name'])
+for n in (1, 2, 3):
+    c.sel = n
+    w.onAction(xbmcgui.Action(4))
+    time.sleep(0.06)
+check('not for channels passed on the way: %s' % shown, not shown)
+time.sleep(0.4)
+check('only where the cursor rests: %s' % shown, shown == ['Kids'])
+del w._show_channel
+c.sel = 1
+w._last_pos = -1
+time.sleep(0.4)
+guide = EPG(common.epg_path())
+drawn = list(s.items)
+w._show_channel(guide, w.rows[1], keep_selection=True)
+check('the minute refresh leaves the schedule alone', all(x is y for x, y in zip(s.items, drawn)))
+w._focus, s.sel = 500, 2
+at = w.sched[2]['start']
+living.reminders.toggle(w.rows[1], w.sched[3])
+w._show_channel(guide, w.rows[1])
+check('a reminder shows, and the cursor stays: %s' % labels(s)[3], 'reminder set' in labels(s)[3]
+      and w.sched[s.sel]['start'] == at)
+living.reminders.toggle(w.rows[1], w.sched[3])
+w._focus = 200
+w._last_pos = -1
+guide.close()
+time.sleep(0.4)
 check('position follows the cursor', w._props['position'] == '2 of 5')
 
 w.onClick(200)
@@ -248,6 +295,7 @@ check('a logo answered with no picture is found: %d' % len(bad), bad == [base + 
 check('no answer is not held against the logo', logocheck.loads('http://127.0.0.1:1/x.png'))
 check('remembered', bad[0] in common.load_json('bad_logos.json', {}))
 S['show_logos'] = 'false'
+
 # a logo host that does not answer must not hold up the window
 import socket   # noqa: E402
 asked_at, real_connect = [], socket.create_connection
@@ -280,6 +328,23 @@ check('an old answer still counts while it is asked again',
 time.sleep(0.8)
 check('asked again, nothing changed, nobody told', len(asked_at) == 4 and told == [1])
 socket.create_connection, S['show_logos'] = real_connect, 'false'
+
+# --------------------------------------------- coming back to the same group
+xbmc.Player.FILE = ''
+w.cat_id = '2'
+xbmcgui.Window(10000).setProperty(living.PLACE, '2')
+back = living.LivingWindow(theme.TV_XML, ADDON, 'living', '1080i')
+S['tv_autoplay'] = 'true'
+back.onInit()
+time.sleep(0.4)
+check('opens on the group left, not that of the channel watched last: %s' % back.cat_id, back.cat_id == '2')
+check('and that channel keeps its own group for Up/Down', playback.zap_state()['id'] not in back.index
+      and playback.zap_state()['cat'] == '1')
+check('only once', not xbmcgui.Window(10000).getProperty(living.PLACE))
+S['tv_autoplay'] = 'false'
+back.close()
+check('closing says so', back._props['tuning'] == 'Closing...')
+xbmcgui.Window(10000).clearProperty(living.LEAVING)
 
 # ------------------------------------------------------- 'Starting...'
 xbmc.Player.FILE = ''

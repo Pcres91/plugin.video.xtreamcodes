@@ -19,7 +19,7 @@ import xbmc
 import xbmcgui
 
 from . import common, customize, groups, logocheck, playback, reminders, theme
-from .catalog import FIND, RECENT, live_rows, search_term
+from .catalog import FIND, RECENT, Catalog, live_rows, search_term
 from .titles import QUALITY, version_key
 from .tvwindow import (ACTION_CH_DOWN, ACTION_CH_UP, ACTION_CLOSE, ACTION_CONTEXT, ACTION_PAGE_DOWN,
                        ACTION_PAGE_UP, CHANNELS, DOWN, GROUPS, UP, TVWindow)
@@ -30,6 +30,7 @@ MENU_FILE = 'menu_groups.json'      # ids of the groups the viewer put in the me
 VERSION_FILE = 'versions.json'      # {channel: stream id} of the versions chosen
 MENU_DEFAULT = 4                    # groups shown until the viewer has chosen
 BAR_WIDTH = 620
+PLACE = 'xtreamteam.place'          # property on Home: the group to come back to
 LEAVING, LEAVING_MAX = 'xtreamteam.leaving', 8      # property on Home; seconds
 ROWS, ROWS_COMPACT, ROWS_BROWSE = 8, 12, 12
 # Tiles for channels without a logo: (background, text)
@@ -120,6 +121,8 @@ class LivingWindow(TVWindow):
         self.real = []              # the provider's groups, in the viewer's order
         self.browsing = False       # 'All groups' is on screen
         self.versions = {}
+        self._lines = []            # the schedule on screen
+        self._counts = {}           # {group: channels in it, each once}
         self._logos = logocheck.Checker(self._logo_failed)
         self.setProperty('compact', '1' if common.setting_bool('compact_rows') else '')
         self.cat_id = self._start_group()
@@ -134,6 +137,35 @@ class LivingWindow(TVWindow):
         if favs:
             return 'fav'
         return shown[0] if shown else '*'
+
+    def _opening_group(self, cat_id):
+        """Back from one of the add-on's lists: the group that was open before it."""
+        place = _home().getProperty(PLACE)
+        _home().clearProperty(PLACE)
+        if place in ('*', 'fav', RECENT) or place.startswith(FIND) or any(
+                c['id'] == place for c in self.catalog.categories('live') if c['cnt']):
+            return place
+        return cat_id
+
+    def onInit(self):
+        first = not self._ready
+        TVWindow.onInit(self)
+        if first and common.setting_bool('merge_versions'):
+            threading.Thread(target=self._count, daemon=True).start()
+
+    def _count(self):
+        """How many channels 'All groups' says a group has: versions count as one, as in
+        the list. On a thread and a connection of its own, so nothing waits for it."""
+        catalog = Catalog(common.catalog_path())
+        try:
+            self._counts = {r['id']: r['cnt'] for r in catalog._q(
+                "SELECT x.category_id AS id, COUNT(DISTINCT t.same) AS cnt FROM live x "
+                "JOIN titles t ON t.kind='live' AND t.id=x.stream_id WHERE 1=1%s "
+                "GROUP BY x.category_id" % catalog._adult_sql('x.'))}
+        except Exception as e:          # a catalogue from before the titles table
+            common.log('Channels per group not counted: %s' % e)
+        finally:
+            catalog.close()
 
     # ------------------------------------------------------------- menu
     def _pinned(self):
@@ -172,7 +204,8 @@ class LivingWindow(TVWindow):
 
     def load_channels(self, cat_id, select_id=None):
         self.cat_id = cat_id
-        self._stop_browsing()
+        if self.browsing:
+            self._clear_for(cat_id)
         if not cat_id.startswith(FIND) and not any(g['id'] == cat_id for g in self.groups):
             self.load_groups()
         TVWindow.load_channels(self, cat_id, select_id)
@@ -191,6 +224,17 @@ class LivingWindow(TVWindow):
             self.sched = []
             self.sched_ctl.reset()
 
+    def _clear_for(self, cat_id):
+        """A group was chosen in 'All groups': show its name at once, and not the
+        channels of the group before while its own are read."""
+        self.chan_ctl.reset()
+        self.sched = []
+        self.sched_ctl.reset()
+        for key in ('title', 'when', 'now_plot', 'has_now', 'position', 'empty'):
+            self.setProperty(key, '')
+        self.setProperty('header', next((g['name'] for g in self.browse_rows if g['id'] == cat_id), ''))
+        self._stop_browsing()
+
     def _live_rows(self, cat_id):
         rows, self.versions = merge(live_rows(self.catalog, cat_id), self.playing_id)
         return rows
@@ -205,12 +249,19 @@ class LivingWindow(TVWindow):
         self.setProperty('position', '%d of %d' % (idx + 1, len(self.rows)) if idx is not None else '')
 
     # -------------------------------------------------- all groups, across the screen
+    def _mark_menu(self, gid):
+        """Mark the menu entry that is open."""
+        for i in range(min(self.groups_ctl.size(), len(self.groups))):
+            self.groups_ctl.getListItem(i).setProperty('active', 'true' if self.groups[i]['id'] == gid else '')
+
     def _browse(self):
         self.browse_rows = [{'id': '*', 'name': 'All channels'}] + self.real
         pinned = self._pinned()
+        counts = self._counts if common.setting_bool('merge_versions') else {}
         items, sel = [], 0
         for i, g in enumerate(self.browse_rows):
-            li = xbmcgui.ListItem(g['name'], '%d' % g['cnt'] if 'cnt' in g else '', offscreen=True)
+            li = xbmcgui.ListItem(g['name'], '%d' % counts.get(g['id'], g['cnt']) if 'cnt' in g else '',
+                                  offscreen=True)
             li.setProperty('pinned', '1' if g['id'] in pinned else '')
             if g['id'] == self.cat_id:
                 sel = i
@@ -218,7 +269,10 @@ class LivingWindow(TVWindow):
         ctl = self.getControl(BROWSE)
         ctl.reset()
         ctl.addItems(items)
+        # Going past it first leaves the group open now in the middle of the screen.
+        ctl.selectItem(min(sel + ROWS_BROWSE // 2, len(items) - 1))
         ctl.selectItem(sel)
+        self._mark_menu('#groups')
         self.browsing = True
         self.setProperty('browse', '1')
         self.setFocusId(BROWSE)
@@ -227,6 +281,7 @@ class LivingWindow(TVWindow):
         if self.browsing:
             self.browsing = False
             self.setProperty('browse', '')
+            self._mark_menu(self.cat_id)
 
     def _group_options(self):
         """Right on a group in 'All groups'."""
@@ -322,11 +377,14 @@ class LivingWindow(TVWindow):
         self._last_pos = -1         # show the highlighted channel again
         if then:
             self._leave_for(then)
+        elif not self._stop.is_set():
+            self.setFocusId(GROUPS)     # where the viewer was
 
     def _leave_for(self, args):
         """Open one of the add-on's Kodi lists. Kodi forgets a window that a list opens
         over, so TV mode closes; Back from the list reaches the add-on's menu, which
         opens TV mode again. The channel would play on unseen, so it stops."""
+        _home().setProperty(PLACE, self.cat_id)
         playback.stop_playback('opened %s' % args)
         self.then = 'ActivateWindow(Videos,"plugin://%s/?%s")' % (common.ADDON_ID, args)
         self.close()
@@ -386,7 +444,7 @@ class LivingWindow(TVWindow):
         # From 'Recent', Up/Down and the panel continue in the channel's own group:
         # 'Recent' itself is reordered by every channel watched.
         own, cat = self.cat_id, self.cat_id
-        if cat == RECENT:
+        if cat == RECENT or row['stream_id'] not in self.index:
             cat = playback.own_group(row)
         self.cat_id = cat
         try:
@@ -469,6 +527,7 @@ class LivingWindow(TVWindow):
 
     # --------------------------------------------------------------- keys
     def onAction(self, action):
+        self._wake.set()
         aid = action.getId()
         if self.browsing and aid in ACTION_CLOSE and not self._digits:
             self._stop_browsing()
@@ -531,10 +590,16 @@ class LivingWindow(TVWindow):
             self.prog_fg.setWidth(max(1, BAR_WIDTH * percent(cur, now) // 100))
 
         # What is on now is shown above, so the schedule holds the rest.
+        # The same channel again (once a minute, or a reminder set): the list is only
+        # touched if it changed, because Kodi scrolls it back to the top.
+        same = self.sched_row is not None and self.sched_row['stream_id'] == row['stream_id']
+        old = self.sched_ctl.getSelectedPosition()
+        at = (self.sched[old]['start'] if same and self.getFocusId() == SCHEDULE
+              and 0 <= old < len(self.sched) else None)
         self.sched = [p for p in progs if p is not cur]
         self.sched_row = row
-        old = self.sched_ctl.getSelectedPosition()
-        items, sel = [], 0
+        lines, sel = [], 0
+        keep = None
         for i, p in enumerate(self.sched):
             title = p['title']
             if p['start'] <= now:
@@ -542,15 +607,19 @@ class LivingWindow(TVWindow):
                 title += '  (watch again)'
             elif reminders.has(row['stream_id'], p['start']):
                 title += '  (reminder set)'
-            items.append(xbmcgui.ListItem(title, common.fmt_time(p['start']), offscreen=True))
+            if p['start'] == at:
+                keep = i
+            lines.append((title, common.fmt_time(p['start'])))
+        if same and lines == self._lines and self.sched_ctl.size() == len(lines):
+            return
+        self._lines = lines
+        items = [xbmcgui.ListItem(title, start, offscreen=True) for title, start in lines]
         self.sched_ctl.reset()
         if items:
             self.sched_ctl.addItems(items)
-            if keep_selection and 0 <= old < len(items):
-                self.sched_ctl.selectItem(old)
-            else:       # what comes next at the top; anything to watch again is above it
-                self.sched_ctl.selectItem(len(items) - 1)
-                self.sched_ctl.selectItem(min(sel, len(items) - 1))
+            # what comes next at the top; anything to watch again is above it
+            self.sched_ctl.selectItem(len(items) - 1)
+            self.sched_ctl.selectItem(min(sel, len(items) - 1) if keep is None else keep)
 
 
 def _home():

@@ -10,7 +10,7 @@
       <visible allowhiddenfocus="true">String.IsEmpty(Window.Property(strip))</visible>
       <control type="image">
         <left>0</left><top>888</top><width>1920</width><height>192</height>
-        <texture colordiffuse="F21B2A2A">white.png</texture>
+        <texture colordiffuse="FF1B2A2A">white.png</texture>
       </control>
       <control type="label">
         <left>48</left><top>908</top><width>200</width><height>96</height>
@@ -83,7 +83,7 @@
       <visible allowhiddenfocus="true">!String.IsEmpty(Window.Property(strip))</visible>
       <control type="image">
         <left>0</left><top>668</top><width>1920</width><height>412</height>
-        <texture colordiffuse="F21B2A2A">white.png</texture>
+        <texture colordiffuse="FF1B2A2A">white.png</texture>
       </control>
       <control type="image">
         <left>56</left><top>700</top><width>160</width><height>90</height>

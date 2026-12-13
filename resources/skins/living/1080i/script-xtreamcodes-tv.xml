@@ -730,7 +730,7 @@
     <control type="label">
       <left>396</left><top>1016</top><width>1468</width><height>36</height>
       <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
-      <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Watch    [COLOR FFF3F5F0][B]Right[/B][/COLOR]  Favourite, versions, later    [COLOR FFF3F5F0][B]Left[/B][/COLOR]  Groups and menu    [COLOR FFF3F5F0][B]CH+ CH-[/B][/COLOR]  Page</label>
+      <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Watch    [COLOR FFF3F5F0][B]Right[/B][/COLOR]  Favourite, versions, later    [COLOR FFF3F5F0][B]Left[/B][/COLOR]  Groups and menu    [COLOR FFF3F5F0][B]CH+ CH-[/B][/COLOR]  Page    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  Close</label>
       <visible>Control.HasFocus(200)</visible>
     </control>
     <control type="label">
