@@ -6,9 +6,11 @@ import functools
 import gzip
 import http.client
 import os
+import re
 import sqlite3
 import threading
 import time
+import unicodedata
 import uuid
 import xml.etree.ElementTree as ET
 import zlib
@@ -45,6 +47,24 @@ def parse_time(value):
 def _text(elem, tag):
     child = elem.find(tag)
     return (child.text or '').strip() if child is not None and child.text else ''
+
+
+# Small raised letters, which Kodi's fonts mostly lack: 'Crystal Palace \u1d38\u1da6\u1d5b\u1d49'.
+_RAISED = re.compile('\\s*([\u02b0-\u02b8\u02e1-\u02e3\u1d2c-\u1d6a\u1d9b-\u1dbf\u2071\u207f\u2c7d]+)')
+_PLAIN = {'\u026a': 'i', '\u1d35': 'I'}
+
+
+def plain_title(title):
+    """Raised letters as a normal label: 'Palace v City (Live)'. HD and such are dropped."""
+    if title.isascii():
+        return title
+
+    def label(m):
+        word = ''.join(_PLAIN.get(c, c) for c in unicodedata.normalize('NFKD', m.group(1)))
+        if not word.isascii() or word.upper() in ('HD', 'FHD', 'UHD', 'SD', 'RAW', 'HEVC'):
+            return ''
+        return ' (%s)' % word.capitalize()
+    return _RAISED.sub(label, title).strip() or title
 
 
 def _lower_priority():
@@ -164,7 +184,7 @@ def build_db(xml_src, db_path, past_days=7, progress=None, abort=None, offset_mi
                         icon = elem.find('icon')
                         batch.append((
                             (elem.get('channel') or '').strip().lower(), start, stop,
-                            _text(elem, 'title'), _text(elem, 'sub-title'),
+                            plain_title(_text(elem, 'title')), _text(elem, 'sub-title'),
                             _text(elem, 'desc'), _text(elem, 'category'),
                             icon.get('src', '') if icon is not None else ''))
                 root.clear()

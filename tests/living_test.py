@@ -248,6 +248,12 @@ check('a logo answered with no picture is found: %d' % len(bad), bad == [base + 
 check('no answer is not held against the logo', logocheck.loads('http://127.0.0.1:1/x.png'))
 check('remembered', bad[0] in common.load_json('bad_logos.json', {}))
 S['show_logos'] = 'false'
+# ------------------------------------------------------- programme titles
+from resources.lib.epg import plain_title   # noqa: E402
+for title, want in (('WSL: Palace v City \u1d38\u1da6\u1d5b\u1d49', 'WSL: Palace v City (Live)'),
+                    ('Dr Who \u1d3a\u1d49\u02b7', 'Dr Who (New)'), ('News \u1d34\u1d30', 'News'),
+                    ('Am\u00e9lie', 'Am\u00e9lie'), ('Alien\u00b3', 'Alien\u00b3'), ('', '')):
+    check('title %r' % plain_title(title), plain_title(title) == want)
 
 # ------------------------------------------------- opening the add-on's menu
 import runpy   # noqa: E402
