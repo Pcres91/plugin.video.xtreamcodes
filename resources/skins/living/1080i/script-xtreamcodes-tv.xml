@@ -3,9 +3,19 @@
 <window>
   <defaultcontrol always="true">200</defaultcontrol>
   <controls>
+    <control type="videowindow" id="300">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <visible>Player.HasVideo</visible>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture colordiffuse="CC1B2A2A">white.png</texture>
+      <visible>Player.HasVideo</visible>
+    </control>
     <control type="image">
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
       <texture colordiffuse="FF1B2A2A">white.png</texture>
+      <visible>!Player.HasVideo</visible>
     </control>
     <control type="label">
       <left>396</left><top>52</top><width>900</width><height>60</height>
@@ -587,74 +597,56 @@
         </control>
       </focusedlayout>
     </control>
-    <!-- what is playing, small -->
-    <control type="image">
-      <left>1244</left><top>140</top><width>620</width><height>349</height>
-      <texture border="8" colordiffuse="FF263A39">round.png</texture>
-    </control>
+    <!-- what is playing -->
     <control type="label">
-      <left>1264</left><top>140</top><width>580</width><height>349</height>
-      <font>font13</font><textcolor>FFB4C4BF</textcolor><align>center</align><aligny>center</aligny>
-      <label>Press OK on a channel to watch it</label>
-      <visible>!Player.HasVideo</visible>
-    </control>
-    <control type="videowindow" id="300">
-      <left>1244</left><top>140</top><width>620</width><height>349</height>
-    </control>
-    <control type="image">
-      <left>1244</left><top>449</top><width>620</width><height>40</height>
-      <texture colordiffuse="D91B2A2A">white.png</texture>
-      <visible>Player.HasVideo + !String.IsEmpty(Window.Property(playing_name))</visible>
-    </control>
-    <control type="label">
-      <left>1260</left><top>449</top><width>588</width><height>40</height>
-      <font>font12</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
-      <label>[B]Playing:[/B] $INFO[Window.Property(playing_name)]</label>
-      <visible>Player.HasVideo + !String.IsEmpty(Window.Property(playing_name))</visible>
-    </control>
-    <control type="image">
-      <left>1244</left><top>140</top><width>620</width><height>349</height>
-      <texture border="8" colordiffuse="FF263A39">round.png</texture>
-      <visible>!String.IsEmpty(Window.Property(tuning))</visible>
-    </control>
-    <control type="label">
-      <left>1264</left><top>140</top><width>580</width><height>349</height>
-      <font>font_midi_bold</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+      <left>1244</left><top>140</top><width>620</width><height>72</height>
+      <font>font_main_bold</font><textcolor>FFF3F5F0</textcolor><wrapmultiline>true</wrapmultiline><aligny>center</aligny>
       <label>$INFO[Window.Property(tuning)]</label>
       <visible>!String.IsEmpty(Window.Property(tuning))</visible>
     </control>
-    <!-- the highlighted channel -->
     <control type="label">
-      <left>1244</left><top>500</top><width>620</width><height>50</height>
+      <left>1244</left><top>140</top><width>620</width><height>36</height>
+      <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+      <label>[B]Playing:[/B] $INFO[Window.Property(playing_name)]</label>
+      <visible>Player.HasVideo + !String.IsEmpty(Window.Property(playing_name)) + String.IsEmpty(Window.Property(tuning))</visible>
+    </control>
+    <control type="label">
+      <left>1244</left><top>140</top><width>620</width><height>36</height>
+      <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+      <label>Press OK on a channel to watch it</label>
+      <visible>!Player.HasVideo + String.IsEmpty(Window.Property(tuning))</visible>
+    </control>
+    <control type="label">
+      <left>1244</left><top>216</top><width>620</width><height>50</height>
       <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
       <label>$INFO[Window.Property(title)]</label>
       <visible>String.IsEmpty(Window.Property(browse))</visible>
     </control>
     <control type="label">
-      <left>1244</left><top>550</top><width>620</width><height>34</height>
+      <left>1244</left><top>266</top><width>620</width><height>34</height>
       <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
       <label>$INFO[Window.Property(when)]</label>
       <visible>String.IsEmpty(Window.Property(browse))</visible>
     </control>
     <control type="image" id="405">
-      <left>1244</left><top>592</top><width>620</width><height>6</height>
+      <left>1244</left><top>308</top><width>620</width><height>6</height>
       <texture colordiffuse="FF466059">white.png</texture>
       <visible>!String.IsEmpty(Window.Property(has_now)) + String.IsEmpty(Window.Property(browse))</visible>
     </control>
     <control type="image" id="406">
-      <left>1244</left><top>592</top><width>1</width><height>6</height>
+      <left>1244</left><top>308</top><width>1</width><height>6</height>
       <texture colordiffuse="FFFF8466">white.png</texture>
       <visible>!String.IsEmpty(Window.Property(has_now)) + String.IsEmpty(Window.Property(browse))</visible>
     </control>
     <control type="textbox">
-      <left>1244</left><top>610</top><width>620</width><height>104</height>
+      <left>1244</left><top>330</top><width>620</width><height>208</height>
       <font>font13</font><textcolor>FFF3F5F0</textcolor>
       <label>$INFO[Window.Property(now_plot)]</label>
       <autoscroll delay="6000" time="3000" repeat="8000">true</autoscroll>
       <visible>String.IsEmpty(Window.Property(browse))</visible>
     </control>
     <control type="button" id="401">
-      <left>1244</left><top>726</top><width>300</width><height>52</height>
+      <left>1244</left><top>558</top><width>300</width><height>52</height>
       <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><focusedcolor>FF16211F</focusedcolor><align>center</align><aligny>center</aligny>
       <texturefocus border="8" colordiffuse="FFF3F5F0">round.png</texturefocus>
       <texturenofocus border="8" colordiffuse="FF466059">round.png</texturenofocus>
@@ -663,7 +655,7 @@
       <visible>!String.IsEmpty(Window.Property(title)) + String.IsEmpty(Window.Property(browse))</visible>
     </control>
     <control type="button" id="402">
-      <left>1564</left><top>726</top><width>300</width><height>52</height>
+      <left>1564</left><top>558</top><width>300</width><height>52</height>
       <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><focusedcolor>FF16211F</focusedcolor><align>center</align><aligny>center</aligny>
       <texturefocus border="8" colordiffuse="FFF3F5F0">round.png</texturefocus>
       <texturenofocus border="8" colordiffuse="FF466059">round.png</texturenofocus>
@@ -672,7 +664,7 @@
       <visible>!String.IsEmpty(Window.Property(title)) + String.IsEmpty(Window.Property(browse))</visible>
     </control>
     <control type="list" id="500">
-      <left>1244</left><top>796</top><width>620</width><height>208</height>
+      <left>1244</left><top>632</top><width>620</width><height>364</height>
       <onleft>200</onleft><onup>401</onup><ondown>500</ondown>
       <visible>String.IsEmpty(Window.Property(browse))</visible>
       <scrolltime>120</scrolltime>
@@ -722,7 +714,7 @@
       </focusedlayout>
     </control>
     <control type="textbox">
-      <left>1244</left><top>520</top><width>620</width><height>300</height>
+      <left>1244</left><top>236</top><width>620</width><height>300</height>
       <font>font13</font><textcolor>FFB4C4BF</textcolor>
       <label>OK opens a group.[CR][CR]Right shows its guide, or lets you add it to the menu, hide it, move it or rename it.</label>
       <visible>!String.IsEmpty(Window.Property(browse))</visible>

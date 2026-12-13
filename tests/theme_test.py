@@ -143,9 +143,12 @@ IDS = {'script-xtreamcodes-tv.xml': {100, 101, 200, 201, 300, 405, 406, 500},
        'script-xtreamcodes-banner.xml': {10}}
 for skin in [n for n, _ in theme.SKINS]:
     for f, needed in IDS.items():
-        ids = {int(c.get('id')) for c in
-               ET.parse(os.path.join(ADDON, 'resources', 'skins', skin, '1080i', f)).getroot().iter()
-               if c.get('id') and c.get('id').isdigit()}
+        every = [int(c.get('id')) for c in
+                 ET.parse(os.path.join(ADDON, 'resources', 'skins', skin, '1080i', f)).getroot().iter()
+                 if c.get('id') and c.get('id').isdigit()]
+        ids = set(every)
+        twice = sorted(i for i in needed if every.count(i) > 1)
+        check('%s/%s uses none of those ids twice %s' % (skin, f, twice or ''), not twice)
         check('%s/%s has the controls the code uses (%s)' % (skin, f, sorted(needed)),
               needed <= ids)
 

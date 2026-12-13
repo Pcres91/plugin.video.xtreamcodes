@@ -3,9 +3,19 @@
 <window>
   <defaultcontrol>9000</defaultcontrol>
   <controls>
+    <control type="videowindow">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <visible>Player.HasVideo</visible>
+    </control>
+    <control type="image">
+      <left>0</left><top>0</top><width>1920</width><height>1080</height>
+      <texture colordiffuse="CC1B2A2A">white.png</texture>
+      <visible>Player.HasVideo</visible>
+    </control>
     <control type="image">
       <left>0</left><top>0</top><width>1920</width><height>1080</height>
       <texture colordiffuse="FF1B2A2A">white.png</texture>
+      <visible>!Player.HasVideo</visible>
     </control>
     <control type="button" id="9000">
       <left>-200</left><top>-200</top><width>10</width><height>10</height>
@@ -32,22 +42,9 @@
       <font>font_head_bold</font><textcolor>FFF3F5F0</textcolor><align>right</align><aligny>center</aligny>
       <label>$INFO[System.Time]</label>
     </control>
-    <control type="image">
-      <left>1544</left><top>110</top><width>320</width><height>180</height>
-      <texture border="8" colordiffuse="FF263A39">round.png</texture>
-    </control>
-    <control type="videowindow">
-      <left>1544</left><top>110</top><width>320</width><height>180</height>
-      <visible>Player.HasVideo</visible>
-    </control>
-    <control type="image">
-      <left>1544</left><top>110</top><width>320</width><height>180</height>
-      <texture border="8" colordiffuse="FF263A39">round.png</texture>
-      <visible>!String.IsEmpty(Window.Property(tuning))</visible>
-    </control>
     <control type="label">
-      <left>1554</left><top>110</top><width>300</width><height>180</height>
-      <font>font12</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+      <left>1504</left><top>104</top><width>360</width><height>80</height>
+      <font>font12</font><textcolor>FFF3F5F0</textcolor><wrapmultiline>true</wrapmultiline><align>right</align><aligny>center</aligny>
       <label>$INFO[Window.Property(tuning)]</label>
       <visible>!String.IsEmpty(Window.Property(tuning))</visible>
     </control>

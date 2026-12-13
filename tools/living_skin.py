@@ -111,7 +111,17 @@ def doc(comment,attrs,head,parts):
 def button(id,x,y,w,h,text,nav):
     return f'<control type="button" id="{id}">\n  {box(x,y,w,h)}\n  <font>font_mini_bold</font><textcolor>{TXT}</textcolor><focusedcolor>{INK}</focusedcolor><align>center</align><aligny>center</aligny>\n  <texturefocus border="8" colordiffuse="{TXT}">round.png</texturefocus>\n  <texturenofocus border="8" colordiffuse="{TRACK}">round.png</texturenofocus>\n  <label>{text}</label>\n  {nav}\n  <visible>!String.IsEmpty({W}(title)) + {NOBROWSE}</visible>\n</control>'
 OPEN='!String.IsEmpty(Container(100).ListItem.Property(active))'
-tv=[rect(0,0,1920,1080,BG,round=False),
+# Kodi on a Raspberry Pi draws video full size behind the page, whatever size is asked for. So
+# there is no small picture: the channel shows through the whole page.
+SEE='CC'+BG[2:]
+def behind(attr=''): return '\n'.join([f'<control type="videowindow"{attr}>\n  {box(0,0,1920,1080)}\n  <visible>Player.HasVideo</visible>\n</control>',
+    rect(0,0,1920,1080,SEE,'Player.HasVideo',False), rect(0,0,1920,1080,BG,'!Player.HasVideo',False)])
+def status(x,y,w,idle): # what is playing, or starting
+    note=f'!String.IsEmpty({W}(tuning))'; none=f'String.IsEmpty({W}(tuning))'
+    return '\n'.join([label(x,y,w,72,'font_main_bold',TXT,f'$INFO[{W}(tuning)]',note).replace('</textcolor>','</textcolor><wrapmultiline>true</wrapmultiline>'),
+        label(x,y,w,36,'font12',GREY,f'[B]Playing:[/B] $INFO[{W}(playing_name)]',A('Player.HasVideo',f'!String.IsEmpty({W}(playing_name))',none)),
+        label(x,y,w,36,'font12',GREY,idle,A('!Player.HasVideo',none))])
+tv=[behind(' id="300"'),
  label(396,52,900,60,'font_head_bold',TXT,f'$INFO[{W}(header)]',NOBROWSE),
  label(1000,56,196,56,'font13',GREY,f'$INFO[{W}(position)]',NOBROWSE,'right'),
  label(396,52,600,60,'font_head_bold',TXT,'All groups',ISBROWSE),
@@ -126,24 +136,17 @@ tv=[rect(0,0,1920,1080,BG,round=False),
  label(396,140,800,104,'font13',GREY,f'$INFO[{W}(empty)]',NOBROWSE),
  '<!-- all groups, in place of the channels -->',
  lst(110,372,140,824,864,824,72,grow(False,''),both(grow,110),f'<onleft>100</onleft>\n  <visible allowhiddenfocus="true">{ISBROWSE}</visible>'),
- '<!-- what is playing, small -->',
- rect(1244,140,620,349,PANEL),
- label(1264,140,580,349,'font13',GREY,'Press OK on a channel to watch it','!Player.HasVideo','center'),
- f'<control type="videowindow" id="300">\n  {box(1244,140,620,349)}\n</control>',
- rect(1244,449,620,40,'D91B2A2A',f'Player.HasVideo + !String.IsEmpty({W}(playing_name))',False),
- label(1260,449,588,40,'font12',TXT,f'[B]Playing:[/B] $INFO[{W}(playing_name)]',f'Player.HasVideo + !String.IsEmpty({W}(playing_name))'),
- rect(1244,140,620,349,PANEL,f'!String.IsEmpty({W}(tuning))'),
- label(1264,140,580,349,'font_midi_bold',TXT,f'$INFO[{W}(tuning)]',f'!String.IsEmpty({W}(tuning))','center'),
- '<!-- the highlighted channel -->',
- label(1244,500,620,50,'font_head_bold',TXT,f'$INFO[{W}(title)]',NOBROWSE),
- label(1244,550,620,34,'font12',GREY,f'$INFO[{W}(when)]',NOBROWSE),
- rect(1244,592,620,6,TRACK,f'!String.IsEmpty({W}(has_now)) + {NOBROWSE}',False,405),
- rect(1244,592,1,6,BAR,f'!String.IsEmpty({W}(has_now)) + {NOBROWSE}',False,406),
- f'<control type="textbox">\n  {box(1244,610,620,104)}\n  <font>font13</font><textcolor>{TXT}</textcolor>\n  <label>$INFO[{W}(now_plot)]</label>\n  <autoscroll delay="6000" time="3000" repeat="8000">true</autoscroll>\n  <visible>{NOBROWSE}</visible>\n</control>',
- button(401,1244,726,300,52,f'$INFO[{W}(fav_button)]','<onleft>200</onleft><onright>402</onright><onup>401</onup><ondown>500</ondown>'),
- button(402,1564,726,300,52,f'$INFO[{W}(more_button)]','<onleft>401</onleft><onright>402</onright><onup>402</onup><ondown>500</ondown>'),
- lst(500,1244,796,620,208,620,52,sch(False,''),both(sch,500),f'<onleft>200</onleft><onup>401</onup><ondown>500</ondown>\n  <visible>{NOBROWSE}</visible>'),
- f'<control type="textbox">\n  {box(1244,520,620,300)}\n  <font>font13</font><textcolor>{GREY}</textcolor>\n  <label>OK opens a group.[CR][CR]Right shows its guide, or lets you add it to the menu, hide it, move it or rename it.</label>\n  <visible>{ISBROWSE}</visible>\n</control>',
+ '<!-- what is playing -->',
+ status(1244,140,620,'Press OK on a channel to watch it'),
+ label(1244,216,620,50,'font_head_bold',TXT,f'$INFO[{W}(title)]',NOBROWSE),
+ label(1244,266,620,34,'font12',GREY,f'$INFO[{W}(when)]',NOBROWSE),
+ rect(1244,308,620,6,TRACK,f'!String.IsEmpty({W}(has_now)) + {NOBROWSE}',False,405),
+ rect(1244,308,1,6,BAR,f'!String.IsEmpty({W}(has_now)) + {NOBROWSE}',False,406),
+ f'<control type="textbox">\n  {box(1244,330,620,208)}\n  <font>font13</font><textcolor>{TXT}</textcolor>\n  <label>$INFO[{W}(now_plot)]</label>\n  <autoscroll delay="6000" time="3000" repeat="8000">true</autoscroll>\n  <visible>{NOBROWSE}</visible>\n</control>',
+ button(401,1244,558,300,52,f'$INFO[{W}(fav_button)]','<onleft>200</onleft><onright>402</onright><onup>401</onup><ondown>500</ondown>'),
+ button(402,1564,558,300,52,f'$INFO[{W}(more_button)]','<onleft>401</onleft><onright>402</onright><onup>402</onup><ondown>500</ondown>'),
+ lst(500,1244,632,620,364,620,52,sch(False,''),both(sch,500),f'<onleft>200</onleft><onup>401</onup><ondown>500</ondown>\n  <visible>{NOBROWSE}</visible>'),
+ f'<control type="textbox">\n  {box(1244,236,620,300)}\n  <font>font13</font><textcolor>{GREY}</textcolor>\n  <label>OK opens a group.[CR][CR]Right shows its guide, or lets you add it to the menu, hide it, move it or rename it.</label>\n  <visible>{ISBROWSE}</visible>\n</control>',
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Watch'),('Right','Favourite, versions, later'),('Left','Groups and menu'),('CH+ CH-','Page'),('Back','Close')]),'Control.HasFocus(200)'),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Open'),('Right','Channels'),('Back','Close')]),A('Control.HasFocus(100)','!'+OPEN)),
  label(396,1016,1468,36,'font12',GREY,hint([('Left','Guide for this group'),('OK','Open'),('Right','Channels'),('Back','Close')]),A('Control.HasFocus(100)',OPEN,NOBROWSE)),
@@ -189,15 +192,13 @@ day=lambda on:[rect(0,0,DW-10,48,TXT if on else PANEL,'Control.HasFocus(400)' if
   else [label(0,0,DW-10,44,'font12',TXT,'$INFO[ListItem.Label]','','center')])
 def ctl(kind,id,x,y,w,h,rest=''): return f'<control type="{kind}" id="{id}">\n  {box(x,y,w,h)}\n{rest}</control>'
 txt=lambda f,c,a='':f'  <font>{f}</font><textcolor>{c}</textcolor>'+(f'<align>{a}</align>' if a else '')+'<aligny>center</aligny>\n'
-gd=[rect(0,0,1920,1080,BG,round=False), f'<control type="button" id="9000">\n  {box(-200,-200,10,10)}\n</control>',
+gd=[behind(), f'<control type="button" id="9000">\n  {box(-200,-200,10,10)}\n</control>',
  '<!-- the highlighted programme -->',
  label(56,40,1400,54,'font_head_bold',TXT,f'$INFO[{W}(p_title)]'),
  label(56,94,1400,38,'font13',GREY,f'$INFO[{W}(p_time)]'),
  f'<control type="textbox">\n  {box(56,138,1420,76)}\n  <font>font13</font><textcolor>{TXT}</textcolor>\n  <label>$INFO[{W}(p_plot)]</label>\n  <autoscroll delay="6000" time="3000" repeat="8000">true</autoscroll>\n</control>',
  label(1564,40,300,54,'font_head_bold',TXT,'$INFO[System.Time]','','right'),
- rect(1544,110,320,180,PANEL), f'<control type="videowindow">\n  {box(1544,110,320,180)}\n  <visible>Player.HasVideo</visible>\n</control>',
- rect(1544,110,320,180,PANEL,f'!String.IsEmpty({W}(tuning))'),
- label(1554,110,300,180,'font12',TXT,f'$INFO[{W}(tuning)]',f'!String.IsEmpty({W}(tuning))','center'),
+ label(1504,104,360,80,'font12',TXT,f'$INFO[{W}(tuning)]',f'!String.IsEmpty({W}(tuning))','right').replace('</textcolor>','</textcolor><wrapmultiline>true</wrapmultiline>'),
  '<!-- days -->',
  lst(400,56,240,1450,48,DW,48,day(False),day(True),'<ondown>9000</ondown>','horizontal'),
  '<!-- group, times and channels -->',
