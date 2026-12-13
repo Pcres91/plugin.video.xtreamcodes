@@ -330,11 +330,11 @@ msgid "Reset group names and order"
 msgstr ""
 
 msgctxt "#30130"
-msgid "If a channel fails to start, retry once, then go back"
+msgid "Retry channels that fail to start or disconnect"
 msgstr ""
 
 msgctxt "#30131"
-msgid "Providers sometimes fail a channel for a moment. The add-on tries it once more and, if it still fails, returns to the channel you were watching."
+msgid "Providers sometimes fail a channel for a moment. The add-on tries it once more and, if it still fails, returns to the channel you were watching. A channel that disconnects while you watch is opened again, with a message saying why."
 msgstr ""
 
 msgctxt "#30140"

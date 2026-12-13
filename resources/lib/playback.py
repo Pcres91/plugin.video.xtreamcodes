@@ -2,6 +2,7 @@
 """Building playable ListItems; starting live/catch-up with an online check."""
 import json
 import math
+import re
 import threading
 import time
 import urllib.error
@@ -1008,15 +1009,61 @@ PROP_HANDLED = common.ADDON_ID + '.live_handled'   # failure already dealt with
 FRESH = 25   # seconds: a failure this soon after tuning counts as a failed start
 
 
+RECONNECT_WAITS = (1, 5, 10, 15)   # seconds before each look at whether the server answers
+RECONNECT_GAP = 120     # a channel that drops again this soon is not opened again
+
+
+def drop_reason(ok, why):
+    """(reason for the viewer, worth reconnecting) from probing a channel that dropped.
+
+    Kodi never tells an add-on why a stream ended, so this goes by how the server
+    answers straight afterwards."""
+    if ok:
+        return 'the server ended the stream', True
+    code = re.match(r'HTTP (\d+)', why)
+    if code:
+        n = int(code.group(1))
+        if n in (404, 410):
+            return 'the channel has gone offline (%s)' % why, False
+        if 400 <= n < 500:      # never asked again: it may be the login
+            return 'the server refused the connection (%s)' % why, False
+        return 'server error (%s)' % why, True
+    low = why.lower()
+    if 'unreachable' in low or 'name resolution' in low or 'name or service' in low:
+        return 'no internet connection', True
+    if low.startswith('no data') or low in ('empty response', 'not a video stream'):
+        return 'the server is not sending this channel', True
+    if 'timed out' in low:
+        return 'the server is not answering', True
+    return 'cannot reach the server', True
+
+
 class LiveRecovery(xbmc.Player):
     """Lives in the service. When a channel fails to start (provider hiccup), try it
     once more; if it fails again, go back to the channel watched before, instead of
-    leaving the viewer on Kodi's error message."""
+    leaving the viewer on Kodi's error message. A channel that drops while it is being
+    watched is opened again."""
 
     _acted = 0.0   # when this class last started a channel itself
+    _live = None   # id of our live channel on screen; None for anything else
+    _full = False  # it was in fullscreen when last looked at
+    _reconnected = (None, 0.0)   # channel last opened again after a drop, and when
+
+    def onPlayBackStarted(self):
+        self._live = None       # until its picture is up
+
+    def onPlayBackStopped(self):
+        self._live = None       # the viewer (or the add-on) stopped it
+
+    def tick(self):
+        """Every few seconds: once a stream has ended, fullscreen has closed too."""
+        if self._live:
+            self._full = picture_up()
 
     def onAVStarted(self):
         st = playing_context()
+        self._live = st['id'] if st and not st.get('mode') else None
+        self._full = picture_up()
         if st:
             t0 = xbmcgui.Window(10000).getProperty(PROP_TUNE_T)
             try:
@@ -1051,7 +1098,60 @@ class LiveRecovery(xbmc.Player):
         # that early belongs to the previous channel.
         return sid == st['id'] and when >= st.get('t', 0) + 1.0
 
+    def _dropped(self, st):
+        """The channel being watched ended by itself: say why, and open it again."""
+        begun, had_window, full = st.get('t'), window_open(), self._full or picture_up()
+        cat = Catalog(common.catalog_path())
+        row = cat.get('live', st['id'])
+        cat.close()
+        if row is None:
+            return
+        monitor = xbmc.Monitor()
+
+        def moved_on():
+            """The viewer chose something else, or left the add-on."""
+            return ((zap_state() or {}).get('t') != begun or xbmc.Player().isPlaying()
+                    or (had_window and not window_open()))
+
+        last, at = self._reconnected
+        again = last == st['id'] and time.time() - at < RECONNECT_GAP
+        told = reason = None
+        for wait in RECONNECT_WAITS:
+            if monitor.waitForAbort(wait) or moved_on():
+                return
+            ok, why = probe(live_url_raw(row), max(1, common.setting_int('check_timeout', 5)))
+            if moved_on():
+                return
+            reason, retry = drop_reason(ok, why)
+            retry = retry and not again
+            if not told or not retry:
+                told = True
+                common.log('%s dropped while playing: %s%s' % (
+                    row['name'], reason, ', reconnecting' if retry else ', not reconnecting'))
+                xbmc.executebuiltin('Dialog.Close(okdialog,true)')
+                common.notify('Reason: %s. %s' % (
+                    reason, 'Reconnecting automatically...' if retry else
+                    'It dropped twice, so not reconnecting.' if again else 'Not reconnecting.'),
+                    7000, title='Stream unexpectedly disconnected')
+            if not retry:
+                return
+            if ok:
+                break
+        else:
+            common.log('%s: gave up reconnecting: %s' % (row['name'], reason))
+            common.notify('Reason: %s.' % reason, 7000, title='Could not reconnect')
+            return
+        win = xbmcgui.Window(10000)
+        win.clearProperty(PROP_RETRIED)     # if it fails to start, it gets its usual retry
+        path, li = live_item(row)
+        remember_zap(st.get('cat'), row['stream_id'], row=row, windowed=not full)
+        win.setProperty(PROP_TUNE_T, '%f' % time.time())
+        self._reconnected = (st['id'], time.time())
+        xbmc.Player().play(path, li, not full)
+        self._acted = time.time()
+
     def _failed(self, error=False):
+        live, self._live = self._live, None
         if not common.setting_bool('zap_recover'):
             common.log('Playback %s: retry is off in settings' % ('error' if error else 'ended'))
             return
@@ -1064,6 +1164,9 @@ class LiveRecovery(xbmc.Player):
             return             # second report of the failure just handled (error + ended)
         age = time.time() - st.get('t', 0)
         if age > FRESH:
+            if live == st['id']:
+                self._dropped(st)
+                return
             common.log('Playback ended %.0fs after tuning: not treated as a failed start' % age)
             return
         if not error and self._started(st):

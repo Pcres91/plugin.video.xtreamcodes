@@ -215,8 +215,8 @@ def log(msg, level=xbmc.LOGINFO):
     xbmc.log('[%s] %s' % (ADDON_ID, msg), level)
 
 
-def notify(msg, ms=5000, icon=None):
-    xbmcgui.Dialog().notification(ADDON_NAME, msg, icon or ICON, ms)
+def notify(msg, ms=5000, icon=None, title=None):
+    xbmcgui.Dialog().notification(title or ADDON_NAME, msg, icon or ICON, ms)
 
 
 def ensure_profile():

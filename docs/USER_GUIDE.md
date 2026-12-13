@@ -167,7 +167,8 @@ provider sending the new one.
 
 **When a channel fails.** Offline channels show a short notice instead of
 Kodi's error. If a channel fails to start, the add-on tries once more and then
-goes back to the channel you were watching. Offline channels are greyed out for
+goes back to the channel you were watching. If a channel disconnects while you
+watch, it is opened again and a message gives the reason. Offline channels are greyed out for
 10 minutes. While zapping, the add-on skips offline channels (or stays put, if
 you choose so in settings).
 
@@ -372,7 +373,7 @@ anywhere.
 - *Up/Down changes channel while watching live TV*, *Reverse Up/Down direction*.
 - *Fast remote keys (handled by the background service)*: on by default.
 - *Rewind button restarts the current show*.
-- *If a channel fails to start, retry once, then go back*.
+- *Retry channels that fail to start or disconnect*.
 - *Channel up/down: wait before tuning*: see [fast channel switching](#5-watching-live-tv-fullscreen-remote-keys).
 - *Live TV player engine*: Kodi default, or inputstream.ffmpegdirect (experimental).
   If FFmpeg Direct cannot play anything (on some boxes it does not even load),

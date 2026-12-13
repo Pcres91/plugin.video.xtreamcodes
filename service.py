@@ -224,7 +224,7 @@ def tick(monitor, win, scrobbler):
 def run():
     monitor = Monitor()
     scrobbler = trakt.Scrobbler()   # keep a reference: it receives playback callbacks
-    recovery = playback.LiveRecovery()   # retries channels that fail to start
+    recovery = playback.LiveRecovery()   # retries channels that fail to start or drop
     threading.Thread(target=listen_keys, name='keys', daemon=True).start()
     reminders.clean_temp_files()
     apply_keymap()
@@ -240,6 +240,7 @@ def run():
     try:
         while not monitor.abortRequested():
             try:
+                recovery.tick()
                 tick(monitor, win, scrobbler)
             except Exception:   # never let one bad pass stop updates, reminders, keys
                 common.log('Service pass failed: %s' % traceback.format_exc(), xbmc.LOGERROR)
