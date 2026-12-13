@@ -26,6 +26,8 @@ ACTION_INFO = (11,)             # ACTION_SHOW_INFO: opens the grid guide
 ACTION_CH_UP, ACTION_CH_DOWN = 184, 185   # CH+ / CH-: next / previous channel
 ACTION_PAGE_UP, ACTION_PAGE_DOWN = 5, 6   # PageUp / PageDown: next / previous group
 REST = 0.12          # seconds between looks at the cursor while it moves
+QUIET = 0.7          # the first channel starts once no key was pressed for this long
+QUIET_MAX = 5        # ...but waits no longer than this
 PREVIEW_WAIT = 2.0   # seconds the cursor has to rest before the preview tunes
 # Big groups (e.g. 40,000 channels in 'All channels') are shown as a window of
 # VIEW channels around the cursor that moves as you scroll, so opening stays fast.
@@ -57,6 +59,7 @@ class TVWindow(xbmcgui.WindowXML):
         self._stop = threading.Event()
         self._wake = threading.Event()      # a key was pressed: the worker looks at once
         self._thread = None
+        self._key_at = 0.0       # when a key was last pressed
         self._ready = False
         self._digits = ''
         self._digit_timer = None
@@ -366,8 +369,20 @@ class TVWindow(xbmcgui.WindowXML):
             self.chan_ctl.getListItem(pos).setProperty('playing', 'true')
 
     # ---------------------------------------------------------- actions
-    def onAction(self, action):
+    def _pressed(self):
+        self._key_at = time.time()
         self._wake.set()
+
+    def _quiet(self):
+        """Kodi takes no key presses while it opens a stream. So the channel that starts by
+        itself waits until the viewer is not pressing any. False if they left."""
+        until = time.time() + QUIET_MAX
+        while not self._stop.is_set() and time.time() < until and time.time() - self._key_at < QUIET:
+            self._stop.wait(0.1)
+        return not self._stop.is_set()
+
+    def onAction(self, action):
+        self._pressed()
         aid = action.getId()
         if aid in ACTION_CLOSE:
             if self._digits:          # Back cancels a half-typed number
@@ -605,10 +620,10 @@ class TVWindow(xbmcgui.WindowXML):
                 reminders.toggle(row, p)
                 self._last_pos = -1   # redraw the schedule
 
-    def play_channel(self, row, windowed=True):
+    def play_channel(self, row, windowed=True, wanted=None):
         t0 = time.time()
         ok = playback.start_live(row, self.cat_id, windowed=windowed,
-                                 wanted=lambda: not self._stop.is_set())
+                                 wanted=wanted or (lambda: not self._stop.is_set()))
         common.log('TV mode: %s opened in %.1fs' % (row['name'], time.time() - t0))
         self._relabel(row['stream_id'])
         if ok:
@@ -644,7 +659,7 @@ class TVWindow(xbmcgui.WindowXML):
                 if idx is not None:     # opening the channel takes seconds
                     self._last_pos = idx
                     self._show_channel(guide, self.rows[idx])
-                self.play_channel(autoplay)   # after the window is up, so it never blocks it
+                self.play_channel(autoplay, wanted=self._quiet)   # after the window is up, so it never blocks it
             while not self._stop.is_set() and not monitor.abortRequested():
                 self._wake.clear()
                 # Follow channel changes made elsewhere (Up/Down or numbers in

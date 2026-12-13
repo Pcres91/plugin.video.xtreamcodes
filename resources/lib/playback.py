@@ -5,6 +5,7 @@ import math
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import xbmc
@@ -126,6 +127,8 @@ def live_item(row):
     """(path, ListItem) for a catalog channel row."""
     hls = common.setting_int('live_format') == 1
     url = client().live_url(row['stream_id'], 'm3u8' if hls else 'ts')
+    if not hls:
+        url = _direct(url)
     label = channel_label(row)
     path, li = play_item(url, 'hls' if hls else 'ts',
                          {'title': label, 'mediatype': 'video'}, label=label, live=True)
@@ -196,6 +199,40 @@ def history():
     if legacy and not any(e.get('id') == str(legacy.get('id')) for e in items):
         items.append({'cat': legacy.get('cat') or '*', 'id': str(legacy.get('id')), 'adult': None})
     return items
+
+
+# ------------------------------------------- where the server sends us
+PROP_DIRECT = common.ADDON_ID + '.direct'     # JSON [[address played, our address]]
+DIRECT_FOR = 10         # seconds the check's answer may be used to play the channel
+_DIRECT = [0.0, None, None]     # when, our address, where it led
+
+
+def _direct(url):
+    """Where the check was just sent for this stream, else `url`.
+
+    Servers pass a request on two or three times before the stream starts. Kodi would do
+    that again, and it takes no key presses while it opens a stream."""
+    at, asked, led = _DIRECT
+    _DIRECT[1] = None           # once: later the server may send us elsewhere
+    if asked != url or not led or time.time() - at > DIRECT_FOR:
+        return url
+    win = xbmcgui.Window(10000)
+    win.setProperty(PROP_DIRECT, json.dumps([[led, url]] + _directs()[:3]))
+    return led
+
+
+def _directs():
+    try:
+        return json.loads(xbmcgui.Window(10000).getProperty(PROP_DIRECT) or '[]')
+    except ValueError:
+        return []
+
+
+def playing_file(player):
+    """player.getPlayingFile(), but always our own address for a stream of ours."""
+    path = player.getPlayingFile()
+    plain = path.split('|')[0]
+    return next((ours for led, ours in _directs() if led == plain), path)
 
 
 # ------------------------------------------------------- online check
@@ -301,16 +338,29 @@ def forget_checks():
 FINAL_CODES = (401, 403, 404, 407, 410)
 
 
+PROP_NO_HEAD = common.ADDON_ID + '.no_head'     # JSON [servers that do not answer HEAD]
+
+
+def _no_head():
+    try:
+        return json.loads(xbmcgui.Window(10000).getProperty(PROP_NO_HEAD) or '[]')
+    except ValueError:
+        return []
+
+
 def probe(url, timeout):
     """Is this stream playable? Returns (ok, reason).
 
     A HEAD request first: it is quick, and it does not hold a stream open on the
     server, which a playable-check must not do on a one-connection plan. Only if
     HEAD is not answered (many Xtream servers do not implement it) is a real
-    connection opened and a few bytes read.
+    connection opened and a few bytes read. Such a server is not asked with HEAD again.
     """
     headers = {'User-Agent': common.user_agent(), 'Accept': '*/*', 'Connection': 'close'}
+    server = urllib.parse.urlsplit(url).netloc
     try:
+        if server in _no_head():
+            raise ValueError('HEAD is not answered')
         req = urllib.request.Request(url, headers=headers, method='HEAD')
         resp = urllib.request.urlopen(req, timeout=timeout)
         code = getattr(resp, 'status', 200) or 200
@@ -322,6 +372,8 @@ def probe(url, timeout):
     except urllib.error.HTTPError as e:
         if e.code in FINAL_CODES:
             return False, 'HTTP %d' % e.code
+        if e.code in (405, 501):
+            xbmcgui.Window(10000).setProperty(PROP_NO_HEAD, json.dumps(_no_head()[:9] + [server]))
     except Exception:             # URLError, timeout, ... try the real thing
         pass
     # No HEAD, or an answer we do not trust (405, 501, ...): open the stream and
@@ -345,6 +397,8 @@ def probe(url, timeout):
     head = data[:64].lstrip()
     if head[:1] in (b'<', b'{'):   # HTML/JSON error page instead of video
         return False, 'not a video stream'
+    led = resp.geturl()
+    _DIRECT[:] = time.time(), url, led if led != url else None
     return True, ''
 
 
@@ -397,7 +451,7 @@ def our_live_playing():
     try:
         if not player.isPlaying():
             return ''
-        path = player.getPlayingFile()
+        path = playing_file(player)
     except RuntimeError:
         return ''
     try:
@@ -498,7 +552,7 @@ def free_connection():
     wanted = stop_first_wanted()
     player = xbmc.Player()
     try:
-        ours = bool(player.isPlaying() and player.getPlayingFile().startswith(client().base + '/'))
+        ours = bool(player.isPlaying() and playing_file(player).startswith(client().base + '/'))
     except RuntimeError:
         ours = False
     # One line per channel change, so a log shows why the old stream was (not) closed.
@@ -749,7 +803,7 @@ def recording():
         return None
     player = xbmc.Player()
     try:
-        playing = player.getPlayingFile() if player.isPlaying() else ''
+        playing = playing_file(player) if player.isPlaying() else ''
     except RuntimeError:
         playing = ''
     base = client().base
@@ -895,7 +949,7 @@ def playing_context(base=None):
     if not player.isPlayingVideo():
         return None
     try:
-        playing = player.getPlayingFile()
+        playing = playing_file(player)
     except RuntimeError:
         return None
     st = zap_state()
@@ -931,7 +985,7 @@ def zap_context():
     if player.isPlayingVideo():
         return None           # video is up and it is not one of our live channels
     try:
-        playing = player.getPlayingFile() if player.isPlaying() else ''
+        playing = playing_file(player) if player.isPlaying() else ''
     except RuntimeError:
         playing = ''
     if playing and not playing.startswith(client().base + '/live/'):

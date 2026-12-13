@@ -468,7 +468,7 @@ class LivingWindow(TVWindow):
         return (self.playing_id is not None and self.index.get(self.playing_id) == self.index.get(row['stream_id'])
                 and self._our_live_playing())
 
-    def play_channel(self, row, windowed=True):
+    def play_channel(self, row, windowed=True, wanted=None):
         # From 'Recent', Up/Down and the panel continue in the channel's own group:
         # 'Recent' itself is reordered by every channel watched.
         own, cat = self.cat_id, self.cat_id
@@ -476,7 +476,7 @@ class LivingWindow(TVWindow):
             cat = playback.own_group(row)
         self.cat_id = cat
         try:
-            return TVWindow.play_channel(self, row, windowed)
+            return TVWindow.play_channel(self, row, windowed, wanted)
         finally:
             self.cat_id = own
 
@@ -555,7 +555,7 @@ class LivingWindow(TVWindow):
 
     # --------------------------------------------------------------- keys
     def onAction(self, action):
-        self._wake.set()
+        self._pressed()
         aid = action.getId()
         # Left reaches the menu first; Left again, on the group that is open, is its guide.
         was, self._was_on = self._was_on, self.getFocusId()
