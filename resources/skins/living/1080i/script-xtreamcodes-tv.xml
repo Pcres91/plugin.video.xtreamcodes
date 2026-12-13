@@ -724,7 +724,7 @@
     <control type="textbox">
       <left>1244</left><top>520</top><width>620</width><height>300</height>
       <font>font13</font><textcolor>FFB4C4BF</textcolor>
-      <label>OK opens a group.[CR][CR]Right lets you add it to the menu, hide it, move it or rename it, or hide many groups at once.</label>
+      <label>OK opens a group.[CR][CR]Right shows its guide, or lets you add it to the menu, hide it, move it or rename it.</label>
       <visible>!String.IsEmpty(Window.Property(browse))</visible>
     </control>
     <control type="label">
@@ -737,7 +737,13 @@
       <left>396</left><top>1016</top><width>1468</width><height>36</height>
       <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
       <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Open    [COLOR FFF3F5F0][B]Right[/B][/COLOR]  Channels    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  Close</label>
-      <visible>Control.HasFocus(100)</visible>
+      <visible>Control.HasFocus(100) + !!String.IsEmpty(Container(100).ListItem.Property(active))</visible>
+    </control>
+    <control type="label">
+      <left>396</left><top>1016</top><width>1468</width><height>36</height>
+      <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+      <label>[COLOR FFF3F5F0][B]Left[/B][/COLOR]  Guide for this group    [COLOR FFF3F5F0][B]OK[/B][/COLOR]  Open    [COLOR FFF3F5F0][B]Right[/B][/COLOR]  Channels    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  Close</label>
+      <visible>Control.HasFocus(100) + !String.IsEmpty(Container(100).ListItem.Property(active)) + String.IsEmpty(Window.Property(browse))</visible>
     </control>
     <control type="label">
       <left>396</left><top>1016</top><width>1468</width><height>36</height>

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """The living room look's panel over fullscreen live TV.
 
-OK shows a slim bar: channel number, what is on and what is next. OK again (or Right)
-shows the channels nearby to switch to. Opened by zapper.handle('ok').
+OK shows what is on and what is next, and by name the channels either side of this one
+to switch to. Opened by zapper.handle('ok').
 """
 import threading
 import time
@@ -15,11 +15,11 @@ from .catalog import Catalog, live_rows
 from .epg import EPG
 from .living import dress, left_text, merge, on_now, percent
 
-CARDS, EXPAND, BAR_SLIM, BAR_STRIP = 200, 20, 10, 11
-AROUND = 60                     # channels each side of the one playing
-IDLE_SLIM, IDLE_STRIP = 6, 12   # seconds without a key press
+CARDS, BAR = 200, 11
+AROUND = 30                     # channels each side of the one playing
+IDLE = 10                       # seconds without a key press
 PANEL_BAR = 1808
-ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN = 1, 2, 3, 4
+ACTION_UP, ACTION_DOWN = 3, 4
 ACTION_CLOSE = (10, 92)
 ACTION_NEXT, ACTION_PREVIOUS = (5, 184), (6, 185)      # PageUp or CH+ / PageDown or CH-
 PROP_PANEL = common.ADDON_ID + '.panel'   # when the panel was opened: one at a time
@@ -29,8 +29,7 @@ class Panel(xbmcgui.WindowXMLDialog):
     def __init__(self, *args, **kwargs):
         self.rows, self.progs, self.logos = [], {}, {}
         self.sel = 0
-        self.strip = False
-        self.choice = None    # a channel row, ('key', name, digit), 'all', 'osd', 'recall' or None
+        self.choice = None    # a channel row, ('key', name, digit), 'all', 'osd' or None
         self.last_key = time.time()
         self._filled = False
 
@@ -59,23 +58,20 @@ class Panel(xbmcgui.WindowXMLDialog):
             row['name'], after['title'], common.fmt_time(after['start'])) if after else row['name'])
         self.setProperty('left', left_text(cur, now) if cur else '')
         if cur:
-            width = max(1, PANEL_BAR * percent(cur, now) // 100)
-            self.getControl(BAR_SLIM).setWidth(width)
-            self.getControl(BAR_STRIP).setWidth(width)
-        self.setFocusId(EXPAND)
+            self.getControl(BAR).setWidth(max(1, PANEL_BAR * percent(cur, now) // 100))
+        self._fill(now)
 
-    def _expand(self):
-        """The second OK: the channels nearby."""
-        self.strip = True
-        now = time.time()
+    def _fill(self, now):
+        """The channels nearby."""
         offline = playback.offline_ids()
         items = []
-        for r in self.rows:
+        for i, r in enumerate(self.rows):
             on = on_now(self._programmes(r), now)
             li = xbmcgui.ListItem(
                 r['name'], 'Offline' if r['stream_id'] in offline else on['title'] if on else '',
                 offscreen=True)
             dress(li, r, self._logo(r), r['num'] or '')
+            li.setProperty('playing', '1' if i == self.sel else '')
             items.append(li)
         ctl = self.getControl(CARDS)
         ctl.reset()
@@ -83,7 +79,6 @@ class Panel(xbmcgui.WindowXMLDialog):
         # Going past it first leaves the channel playing in the middle of the five.
         ctl.selectItem(min(self.sel + 2, len(items) - 1))
         ctl.selectItem(self.sel)
-        self.setProperty('strip', '1')
         self.setFocusId(CARDS)
 
     def _finish(self, choice=None):
@@ -105,16 +100,10 @@ class Panel(xbmcgui.WindowXMLDialog):
             self._finish(('key', 'chdown', '0'))
         elif aid in common.ACTION_DIGITS:
             self._finish(('key', 'digit', str(common.ACTION_DIGITS[aid])))
-        elif not self.strip and aid == ACTION_LEFT:
-            self._finish('recall')
-        elif not self.strip and aid == ACTION_RIGHT:
-            self._expand()
 
     def onClick(self, control_id):
         self.last_key = time.time()
-        if control_id == EXPAND and not self.strip:
-            self._expand()
-        elif control_id == CARDS:
+        if control_id == CARDS:
             pos = self.getControl(CARDS).getSelectedPosition()
             self._finish(self.rows[pos] if 0 <= pos < len(self.rows) and pos != self.sel else None)
 
@@ -159,7 +148,7 @@ def open_panel(state):
     def idle():
         monitor = xbmc.Monitor()
         while not stop.is_set() and not monitor.waitForAbort(0.25):
-            if time.time() - win.last_key > (IDLE_STRIP if win.strip else IDLE_SLIM):
+            if time.time() - win.last_key > IDLE:
                 return win.close()
     threading.Thread(target=idle, daemon=True).start()
     try:
@@ -176,8 +165,6 @@ def open_panel(state):
             return xbmc.executebuiltin('Action(Fullscreen)')
         return xbmc.executebuiltin('RunPlugin(plugin://%s/?action=tv)' % common.ADDON_ID)
     from . import overlay, zapper
-    if choice == 'recall':
-        return zapper.handle('recall')
     if isinstance(choice, tuple):
         return zapper.handle(choice[1], choice[2])
     if playback.start_live(choice, state.get('cat'), announce=False):

@@ -25,7 +25,7 @@ from .tvwindow import (ACTION_CH_DOWN, ACTION_CH_UP, ACTION_CLOSE, ACTION_CONTEX
                        ACTION_PAGE_UP, CHANNELS, DOWN, GROUPS, UP, TVWindow)
 
 BROWSE, FAV_BUTTON, MORE_BUTTON, SCHEDULE = 110, 401, 402, 500
-ACTION_RIGHT = 2
+ACTION_LEFT, ACTION_RIGHT = 1, 2
 MENU_FILE = 'menu_groups.json'      # ids of the groups the viewer put in the menu
 VERSION_FILE = 'versions.json'      # {channel: stream id} of the versions chosen
 MENU_DEFAULT = 4                    # groups shown until the viewer has chosen
@@ -36,7 +36,7 @@ ROWS, ROWS_COMPACT, ROWS_BROWSE = 8, 12, 12
 # Tiles for channels without a logo: (background, text)
 TILES = (('FFE9EEE6', 'FF1F4E5F'), ('FF1F4E5F', 'FFFFFFFF'), ('FF7A2E3A', 'FFFFFFFF'),
          ('FFE8C66A', 'FF2A2410'), ('FF3B3558', 'FFFFFFFF'), ('FF2F6B45', 'FFFFFFFF'))
-SECTIONS = (('#guide', 'Guide'), ('#films', 'Films'), ('#series', 'Series'),
+SECTIONS = (('#films', 'Films'), ('#series', 'Series'),
             ('#search', 'Search'), ('#settings', 'Settings'))
 SEARCHES = {'#films': 'vod', '#series': 'series', '#search': 'vod'}     # whose results come first
 OWN = (('#find', 'Find a channel'), ('fav', 'Favourites'), (RECENT, 'Recent'))
@@ -122,6 +122,7 @@ class LivingWindow(TVWindow):
         self.browsing = False       # 'All groups' is on screen
         self.versions = {}
         self._lines = []            # the schedule on screen
+        self._was_on = None         # the control the last key press left the highlight on
         self._counts = {}           # {group: channels in it, each once}
         self._logos = logocheck.Checker(self._logo_failed)
         self.setProperty('compact', '1' if common.setting_bool('compact_rows') else '')
@@ -291,9 +292,9 @@ class LivingWindow(TVWindow):
             return
         g = self.browse_rows[pos]
         gid, pinned = g['id'], self._pinned()
-        options = []
+        options = [('guide', 'Guide for this group')]
         if gid != '*':
-            options = [('pin', 'Remove from the menu' if gid in pinned else 'Add to the menu'),
+            options += [('pin', 'Remove from the menu' if gid in pinned else 'Add to the menu'),
                        ('hide', 'Hide this group'), ('move', 'Move...'), ('rename', 'Rename...')]
         options.append(('many', 'Hide or show many groups...'))
         if common.setting_bool('hide_adult') and common.pin_set():
@@ -303,6 +304,8 @@ class LivingWindow(TVWindow):
         if pick < 0:
             return
         what = options[pick][0]
+        if what == 'guide':
+            return self._group_guide(gid)
         if what == 'pin':
             ids = [i for i in pinned if i != gid] if gid in pinned else pinned + [gid]
             common.save_json(MENU_FILE, ids)
@@ -394,7 +397,23 @@ class LivingWindow(TVWindow):
         return self.groups[pos] if 0 <= pos < len(self.groups) else None
 
     def _group_menu(self):
-        self._browse()
+        """The menu key, or a long press, on a group in the menu."""
+        entry = self._menu_entry()
+        if entry is None or entry['id'].startswith('#'):
+            return
+        pick = xbmcgui.Dialog().contextmenu(['Guide for this group', 'All groups'])
+        if pick == 0:
+            self._group_guide(entry['id'])
+        elif pick == 1:
+            self._browse()
+
+    def _group_guide(self, gid):
+        """The guide for a group: the one open, or another."""
+        if gid == self.cat_id:
+            return self.open_grid()
+        from .guide import open_guide
+        open_guide(gid, self.playing_id)
+        self._last_pos = -1
 
     def _hop_group(self, step):
         """PageUp / PageDown page through the list here (Kodi does it)."""
@@ -529,6 +548,12 @@ class LivingWindow(TVWindow):
     def onAction(self, action):
         self._wake.set()
         aid = action.getId()
+        # Left reaches the menu first; Left again, on the group that is open, is its guide.
+        was, self._was_on = self._was_on, self.getFocusId()
+        if aid == ACTION_LEFT and was == self._was_on == GROUPS and not self.browsing:
+            entry = self._menu_entry()
+            if entry and entry['id'] == self.cat_id:
+                return self.open_grid()
         if self.browsing and aid in ACTION_CLOSE and not self._digits:
             self._stop_browsing()
             return self.setFocusId(GROUPS)
@@ -548,8 +573,7 @@ class LivingWindow(TVWindow):
             if gid in SEARCHES:
                 return self._search(SEARCHES[gid])
             if gid.startswith('#'):
-                return {'#guide': self.open_grid, '#settings': self._settings,
-                        '#find': self._find, '#groups': self._browse}[gid]()
+                return {'#settings': self._settings, '#find': self._find, '#groups': self._browse}[gid]()
             self.load_channels(gid, select_id=self.playing_id)
             return self.setFocusId(CHANNELS) if self.rows else None
         if control_id == BROWSE:

@@ -110,6 +110,7 @@ def doc(comment,attrs,head,parts):
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<!-- {comment} -->\n<window{attrs}>\n  {head}\n  <controls>\n{ind(parts,4)}\n  </controls>\n</window>\n'
 def button(id,x,y,w,h,text,nav):
     return f'<control type="button" id="{id}">\n  {box(x,y,w,h)}\n  <font>font_mini_bold</font><textcolor>{TXT}</textcolor><focusedcolor>{INK}</focusedcolor><align>center</align><aligny>center</aligny>\n  <texturefocus border="8" colordiffuse="{TXT}">round.png</texturefocus>\n  <texturenofocus border="8" colordiffuse="{TRACK}">round.png</texturenofocus>\n  <label>{text}</label>\n  {nav}\n  <visible>!String.IsEmpty({W}(title)) + {NOBROWSE}</visible>\n</control>'
+OPEN='!String.IsEmpty(Container(100).ListItem.Property(active))'
 tv=[rect(0,0,1920,1080,BG,round=False),
  label(396,52,900,60,'font_head_bold',TXT,f'$INFO[{W}(header)]',NOBROWSE),
  label(1000,56,196,56,'font13',GREY,f'$INFO[{W}(position)]',NOBROWSE,'right'),
@@ -142,9 +143,10 @@ tv=[rect(0,0,1920,1080,BG,round=False),
  button(401,1244,726,300,52,f'$INFO[{W}(fav_button)]','<onleft>200</onleft><onright>402</onright><onup>401</onup><ondown>500</ondown>'),
  button(402,1564,726,300,52,f'$INFO[{W}(more_button)]','<onleft>401</onleft><onright>402</onright><onup>402</onup><ondown>500</ondown>'),
  lst(500,1244,796,620,208,620,52,sch(False,''),both(sch,500),f'<onleft>200</onleft><onup>401</onup><ondown>500</ondown>\n  <visible>{NOBROWSE}</visible>'),
- f'<control type="textbox">\n  {box(1244,520,620,300)}\n  <font>font13</font><textcolor>{GREY}</textcolor>\n  <label>OK opens a group.[CR][CR]Right lets you add it to the menu, hide it, move it or rename it, or hide many groups at once.</label>\n  <visible>{ISBROWSE}</visible>\n</control>',
+ f'<control type="textbox">\n  {box(1244,520,620,300)}\n  <font>font13</font><textcolor>{GREY}</textcolor>\n  <label>OK opens a group.[CR][CR]Right shows its guide, or lets you add it to the menu, hide it, move it or rename it.</label>\n  <visible>{ISBROWSE}</visible>\n</control>',
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Watch'),('Right','Favourite, versions, later'),('Left','Groups and menu'),('CH+ CH-','Page'),('Back','Close')]),'Control.HasFocus(200)'),
- label(396,1016,1468,36,'font12',GREY,hint([('OK','Open'),('Right','Channels'),('Back','Close')]),'Control.HasFocus(100)'),
+ label(396,1016,1468,36,'font12',GREY,hint([('OK','Open'),('Right','Channels'),('Back','Close')]),A('Control.HasFocus(100)','!'+OPEN)),
+ label(396,1016,1468,36,'font12',GREY,hint([('Left','Guide for this group'),('OK','Open'),('Right','Channels'),('Back','Close')]),A('Control.HasFocus(100)',OPEN,NOBROWSE)),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Open'),('Right','Options'),('CH+ CH-','Page'),('Back','Return to the menu')]),'Control.HasFocus(110)'),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Choose'),('Down','What is on later'),('Left','Channels')]),'Control.HasFocus(401) | Control.HasFocus(402)'),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Remind me when it starts'),('Left','Channels')]),'Control.HasFocus(500)'),
@@ -153,7 +155,7 @@ open(L+'1080i/script-xtreamcodes-tv.xml','w').write(doc('TV mode, living room lo
 # ---- panel
 def card(on):
     c1,c2=(INK,SUB) if on else (TXT,GREY)
-    return [rect(0,0,348,104,TXT if on else PANEL)]+tile(18,24,88,56,'font_main_bold',dark=BG)+[label(124,14,212,40,'font_main_bold',c1,'$INFO[ListItem.Label]'),label(124,54,212,34,'font12',c2,'$INFO[ListItem.Label2]')]
+    return [rect(0,0,348,104,TXT if on else PANEL),rect(0,12,6,80,BARD if on else BAR,P('playing'),False)]+tile(18,24,88,56,'font_main_bold',dark=BG)+[label(124,14,212,40,'font_main_bold',c1,'$INFO[ListItem.Label]'),label(124,54,212,34,'font12',c2,'$INFO[ListItem.Label2]')]
 def group(cond,parts): return f'<control type="group">\n  <visible allowhiddenfocus="true">{cond}</visible>\n{ind(parts,2)}\n</control>'
 HL=f'!String.IsEmpty({W}(left))'
 def slim(title,line,rt,rb): # shared with the banner
@@ -161,21 +163,15 @@ def slim(title,line,rt,rb): # shared with the banner
      label(48,908,200,96,'font_title_main',TXT,f'$INFO[{W}(num)]','','center')]+[
      label(464,904,1080,52,'font_head_bold',TXT,title), label(464,958,1080,38,'font13',GREY,line),
      label(1564,904,300,52,'font_head_bold',TXT,rt,'','right'), label(1564,958,300,38,'font13',GREY,rb,'','right')]
-pn=['<!-- first OK: what is on -->',
- group(f'String.IsEmpty({W}(strip))',slim(f'$INFO[{W}(title)]',f'$INFO[{W}(line)]','$INFO[System.Time]',f'$INFO[{W}(left)]')+tile(272,908,160,90,'font_head_bold',W)+[
-  rect(56,1014,1808,8,TRACK,HL,False), rect(56,1014,1,8,BAR,HL,False,10),
-  label(56,1034,1808,34,'font12',GREY,hint([('OK','Channels'),('Left','Previous channel'),('Up','All channels'),('Down','Sound and subtitles')])),
-  f'<control type="button" id="20">\n  {box(-200,-200,10,10)}\n</control>']),
- '<!-- second OK: the channels nearby -->',
- group(f'!String.IsEmpty({W}(strip))',[rect(0,668,1920,412,'FF1B2A2A',round=False)]+tile(56,700,160,90,'font_head_bold',W)+[
+pn=[rect(0,668,1920,412,'FF1B2A2A',round=False)]+tile(56,700,160,90,'font_head_bold',W)+[
  label(244,698,1200,54,'font_head_bold',TXT,f'$INFO[{W}(title)]'),
  label(244,752,1200,38,'font13',GREY,f'$INFO[{W}(line)]'),
  label(1564,698,300,54,'font_head_bold',TXT,'$INFO[System.Time]','','right'),
  label(1464,752,400,38,'font13',GREY,f'$INFO[{W}(left)]','','right'),
  rect(56,812,1808,10,TRACK,HL,False), rect(56,812,1,10,BAR,HL,False,11),
  lst(200,56,856,1820,104,364,104,card(False),card(True),'','horizontal'),
- label(56,1004,1808,36,'font12',GREY,hint([('Left and right','Pick a channel'),('OK','Switch to it'),('Up','All channels'),('Down','Sound and subtitles'),('Back','Hide this')]))])]
-open(L+'1080i/script-xtreamcodes-panel.xml','w').write(doc('OK while watching: what is on, and the channels nearby. See living.py',' type="dialog"','<zorder>1</zorder>\n  <defaultcontrol always="true">20</defaultcontrol>\n  <animation effect="fade" start="0" end="100" time="150">WindowOpen</animation>',pn))
+ label(56,1004,1808,36,'font12',GREY,hint([('Left and right','Choose a channel'),('OK','Switch to it'),('Up','All channels'),('Down','Sound and subtitles'),('Back','Hide this')]))]
+open(L+'1080i/script-xtreamcodes-panel.xml','w').write(doc('OK while watching: what is on, and the channels nearby. See living.py',' type="dialog"','<zorder>1</zorder>\n  <defaultcontrol always="true">200</defaultcontrol>\n  <animation effect="fade" start="0" end="100" time="150">WindowOpen</animation>',pn))
 # ---- banner
 hn=f'!String.IsEmpty({W}(has_now))'
 g=ind(slim(f'$INFO[{W}(name)]',f'$INFO[{W}(now)]','$INFO[System.Time]',f'$INFO[{W}(extra)]')+[

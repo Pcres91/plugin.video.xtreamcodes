@@ -71,7 +71,7 @@ def labels(ctl):
 
 
 check('menu: sections first, then groups: %s' % labels(g),
-      labels(g) == ['Guide', 'Films', 'Series', 'Search', 'Settings', 'Find a channel',
+      labels(g) == ['Films', 'Series', 'Search', 'Settings', 'Find a channel',
                     'Favourites', 'Recent', 'News', 'Sport', 'All groups'])
 check('opens on the first group, one row per channel: %s' % labels(c),
       w.cat_id == '1' and labels(c) == ['News One', 'Movie Box', 'News One +1'])
@@ -136,13 +136,18 @@ def option(pos, pick):
     return xbmcgui.DIALOGS[-1][1]
 
 
+opened = []
+import resources.lib.guide as guide_module   # noqa: E402
+real_guide, guide_module.open_guide = guide_module.open_guide, lambda cat, sel=None: opened.append(cat)
 opts = option(1, 0)
-check('Right offers the options: %s' % opts, opts[:2] == ['Remove from the menu', 'Hide this group'])
+check('the first is that group\'s guide', opened == ['1'])
+option(1, 1)
+check('Right offers the options: %s' % opts, opts[:3] == ['Guide for this group', 'Remove from the menu', 'Hide this group'])
 check('taken off the menu', common.load_json('menu_groups.json', None) == ['2'] and 'News' not in labels(g)
       and b.sel == 1 and w._props['browse'] == '1')
-option(1, 0)
+option(1, 1)
 check('and put back', 'News' in labels(g))
-option(2, 1)
+option(2, 2)
 check('hidden: gone from the list and the menu', 'Sport' not in labels(b) and 'Sport' not in labels(g))
 common.save_hidden({})
 w.catalog.hidden = {}
@@ -167,6 +172,31 @@ w.onClick(110)
 check('choosing a group shows its name and no old channels while it is read: %s' % during,
       during == {'header': 'Sport', 'rows': 0, 'browse': ''} and labels(c) == ['Sport HD', 'Kids'])
 w._live_rows = real_rows
+w.load_channels('*')
+
+# the guide of a group: Left on it in the menu, once it is open
+w.load_channels('2')
+opened[:] = []
+w.setFocusId(200)
+w.onAction(xbmcgui.Action(1))
+w.setFocusId(100)           # Kodi moves the highlight, then tells us
+g.sel = [x['id'] for x in w.groups].index('2')
+w._was_on = 200
+w.onAction(xbmcgui.Action(1))
+check('Left from the channels only reaches the menu', not opened)
+w.onAction(xbmcgui.Action(1))
+check('Left again opens the guide of the group that is open', opened == ['2'])
+g.sel = [x['id'] for x in w.groups].index('1')
+w.onAction(xbmcgui.Action(1))
+check('not on a group that is not open', opened == ['2'])
+xbmcgui.Dialog.CTX = 0
+w.onAction(xbmcgui.Action(117))
+check('the menu key offers the guide of any group', opened == ['2', '1'])
+xbmcgui.Dialog.CTX = -1
+w.onAction(xbmcgui.Action(117))
+check('closing that menu does nothing', opened == ['2', '1'] and not w.browsing)
+guide_module.open_guide = real_guide
+w.setFocusId(200)
 w.load_channels('*')
 
 # --------------------------------------------------------------- channels
@@ -481,7 +511,6 @@ def panel(act):
 
 def pick(n):
     def act(win):
-        win.onClick(20)
         choice['cards'] = labels(win.getControl(200))
         choice['sel'] = win.getControl(200).sel
         win.getControl(200).sel = n
@@ -494,22 +523,23 @@ def press_key(n):
 
 
 panel(press_key(92))
-check('first OK: a slim bar, no channel list: %s' % choice['props']['line'],
-      choice['focus'] == 20 and not choice['win'].getControl(200).items and choice['props']['num'] == '2'
+check('OK: what is on, and the channels either side by name: %s' % choice['props']['line'],
+      choice['focus'] == 200 and choice['props']['num'] == '2'
       and choice['props']['line'].startswith('Movie Box, then ') and 'left' in choice['props']['left'])
 check('Back changes nothing', not xbmc.Player.PLAYED and not xbmc.BUILTINS)
 panel(pick(1))
-check('second OK: the channels nearby, one per channel: %s' % choice['cards'],
+check('one per channel, starting on the one playing: %s' % choice['cards'],
       choice['cards'] == ['News One', 'Movie Box', 'Sport HD', 'Kids', 'News One +1'] and choice['sel'] == 1)
+check('which is marked', [i.props['playing'] for i in choice['win'].getControl(200).items] == ['', '1', '', '', ''])
 check('OK on the channel playing only closes it', not xbmc.Player.PLAYED)
 panel(pick(3))
 check('OK on another channel tunes it in fullscreen', xbmc.Player.PLAYED
       and xbmc.Player.PLAYED[-1][1] == '4  Kids' and xbmc.Player.PLAYED[-1][2] is False
       and choice['banner'] == 'Kids')
-panel(press_key(1))
-check('Left: the previous channel', xbmc.Player.PLAYED[-1][1] == '2  Movie Box')
+playback.remember_zap('*', '102')       # from Movie Box
 panel(press_key(184))
-check('CH+ works with the bar up', xbmc.Player.PLAYED and xbmc.Player.PLAYED[-1][1] == '3  Sport HD')
+check('CH+ works with the panel up: %s' % xbmc.Player.PLAYED[-1:], xbmc.Player.PLAYED
+      and xbmc.Player.PLAYED[-1][1] == '3  Sport HD')
 sent = []
 real_digit, zapper.fullscreen_digit = zapper.fullscreen_digit, lambda state, d: sent.append(str(d))
 for n in (58, 60, 67, 142, 149):
@@ -574,7 +604,7 @@ def ids(f):
 
 
 check('the layouts have the controls the code uses',
-      {10, 11, 20, 200} <= ids(theme.PANEL_XML) and {110, 401, 402, 500} <= ids(theme.TV_XML)
+      {11, 200} <= ids(theme.PANEL_XML) and {110, 401, 402, 500} <= ids(theme.TV_XML)
       and {400, 300} | set(range(201, 207)) | {b + r for b in (110, 120, 130, 140, 150) for r in range(8)}
       <= ids(theme.GUIDE_XML))
 for f in sorted(os.listdir(os.path.join(folder, '1080i'))):
