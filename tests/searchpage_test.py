@@ -1,4 +1,4 @@
-"""The search page: titles as they are typed, ranking, the number keys, and the page itself.
+"""The search page: titles as they are typed, ranking, and the page itself.
 
 Run from the repo root: python3 tests/searchpage_test.py
 """
@@ -64,67 +64,37 @@ cat = catalog.Catalog(common.catalog_path())
 check('the catalogue update makes the titles table', cat.exists())
 
 
-def keys(text):
-    """The number keys for a text."""
-    return [next(g for d, g in titles.NUMBER_KEYS.items() if ch in g) for ch in text]
-
-
 def films(parts, limit=20):
     rows, total = titles.find(cat, 'vod', parts, limit)
     return [r['title'] for r in rows], total
 
 
-got, n = films(list('night'))
+got, n = films('night')
 check('titles starting with it first, shortest first, "The" ignored: %s' % got,
       got == ['Night', 'The Night House', 'Nightcrawler', 'One Good Night'] and n == 4)
 check('a hidden group and adult titles stay hidden, as does the middle of a word',
       not {'Nightjar', 'Nightmare XXX', 'Unnight'} & set(got))
-got, n = films(keys('nig'))
-check('6 4 4 finds Night, and Migration too: %s' % got, got[0] == 'Night' and 'Migration' in got)
-rows, n = titles.find(cat, 'vod', keys('nig'), 20, 'mig')
-check('the spelling in the box comes first, and nothing is lost', rows[0]['title'] == 'Migration' and n == len(got))
-check('the total counts what is not listed', films(list('night'), 2) == (['Night', 'The Night House'], 4))
-rows, n = titles.find(cat, 'vod', list('longlegs'))
+check('the total counts what is not listed', films('night', 2) == (['Night', 'The Night House'], 4))
+rows, n = titles.find(cat, 'vod', 'longlegs')
 check('copies of a film are one, the newest; another year is another film',
       [(r['stream_id'], r['title_year']) for r in rows] == [('6', '2024'), ('7', '1990')] and n == 2)
 for text in ('green mi', 'the green m', 'greenmi'):
     check('%r finds The Green Mile' % text,
-          films(list(text))[0] == films(keys(text))[0] == ['The Green Mile'])
-check('spiderman finds Spider-Man', films(list('spiderman'))[0] == ['Spider-Man'])
-check('0 is a nought as well as a space', films(keys('007'))[0] == ['No Time To Die 007'])
-check('nothing typed finds nothing', films([]) == films([' ']) == films(keys('00')) == ([], 0))
-rows, n = titles.find(cat, 'series', list('night'))
+          films(text)[0] == ['The Green Mile'])
+check('spiderman finds Spider-Man', films('spiderman')[0] == ['Spider-Man'])
+check('007 is found by its number', films('007')[0] == ['No Time To Die 007'])
+check('nothing typed finds nothing', films('') == films(' ') == ([], 0))
+rows, n = titles.find(cat, 'series', 'night')
 check('two series of the same name stay two', n == 2)
-rows, n = titles.find(cat, 'live', list('night'))
+rows, n = titles.find(cat, 'live', 'night')
 check('versions of a channel are one, +1 stays apart: %s' % [r['name'] for r in rows], n == 2)
-check('titles in other alphabets do not turn up in every search', '门前宝地' not in films(list('zzzz'))[0])
+check('titles in other alphabets do not turn up in every search', '门前宝地' not in films('zzzz')[0])
 
 # ---------------------------------------------------------------- the page
-speller = titles.Speller(cat)
-for text in ('night', 'nightcrawler', 'the green mile', 'longlegs', 'spider man', 'night court'):
-    check('the keys for %r read %r' % (text, speller.spell(titles.number_keys(text))),
-          speller.spell(titles.number_keys(text)) == text)
-check('a word from inside a title, after another: %r' % speller.spell(titles.number_keys('green house')),
-      speller.spell(titles.number_keys('green house')) == 'green house')
-check('keys that fit nothing stay numbers: %r' % speller.spell('64448111'), speller.spell('64448111') == 'night111')
-check('it never shows a word that only adult titles have', 'xxx' not in speller.texts)
-check('spelling copes with anything', all(len(speller.spell(q)) == len(q) for q in (
-    '', '0', '00', '000000', '6000', '0640', '9' * 40, '60' * 20, '1234567890' * 4)))
-t0 = time.time()
-for _ in range(1000):
-    speller.spell('60' * 20)
-check('and takes no time: %.2f ms for the worst' % (time.time() - t0), time.time() - t0 < 2)
-check('the part of a title that was typed', (titles.matched('6444', 'The Night House'), titles.matched('843064', 'The Night House'),
-      titles.matched('4687', 'The Night House'), titles.matched('999', 'Night')) == ('nigh', 'the ni', 'hous', None))
-
 page = searchpage.SearchPage(theme.SEARCH_XML, ADDON, 'living', '1080i')
 page.onInit()
 P = page._props
-for _ in range(100):
-    if page.speller:
-        break
-    time.sleep(0.02)
-check('the highlight starts in the middle of the pad', page._focus == 1005)
+check('the highlight starts on a', page._focus == 1000)
 
 
 def digits(text):
@@ -132,9 +102,9 @@ def digits(text):
         page.onAction(xbmcgui.Action(58 + int(d)))
 
 
-def pad(text):
-    for d in text:
-        page._focus = 1000 + int(d)
+def keys(text):
+    for ch in text:
+        page._focus = 1036 if ch == ' ' else 1000 + searchpage.LETTERS.index(ch)
         page.onClick(page._focus)
 
 
@@ -158,16 +128,19 @@ def press_search():
 searches = []
 real_find = titles.find
 titles.find = lambda *a: searches.append(a[1]) or real_find(*a)
-digits('644')
-check('number keys are typed, and OK is ready to search: %r' % P['query'], P['query'] == 'nig' and page._focus == 1040)
+keys('nigh')
+check('a letter is typed and the highlight stays there: %r' % P['query'], P['query'] == 'nigh' and page._focus == 1007)
+keys('  t')
+check('one space at most', P['query'] == 'nigh t')
 page._clear()
-for aid in (146, 144, 144):
+keys(' ')
+check('and none at the start', P['query'] == '')
+digits('20')
+for aid in (60, 142):
     page.onAction(xbmcgui.Action(aid))
-check('number keys of a remote (JumpSMS) count too', P['query'] == 'nig' and page._focus == 1040)
+check('number keys of a keyboard or remote type numbers: %r' % P['query'], P['query'] == '2022')
 page._clear()
-pad('644')
-check('the pad on screen types the same, and the highlight stays there', P['query'] == 'nig' and page._focus == 1004)
-digits('48')
+keys('night')
 check('typing alone never searches', not searches and not P.get('state'))
 press_search()
 check('OK searches: %s' % P.get('counts'), wait('found') and P['counts'] == '4 films, 2 series, 2 channels'
@@ -178,57 +151,57 @@ check('results are lists: %s' % [i.label for i in films_list.items], films_list.
 check('the highlight moves to the first result', until(lambda: page._focus == 700))
 page.onAction(xbmcgui.Action(92))
 check('Back after results clears the whole search', not page.closed and P['query'] == '' and P['state'] == ''
-      and P['counts'] == '' and page._focus == 1005)
+      and P['counts'] == '' and page._focus == 1000)
 
-digits('64448')
+keys('night')
 press_search(); wait('found')
-pad('7')
+keys('s')
 check('typing on takes away results that no longer match', P['state'] == '' and P['counts'] == ''
-      and page.typed == '644487' and page._focus == 1007)
+      and P['query'] == 'nights' and page._focus == 1018)
 page.onClick(1037)
 check('Delete takes off one', P['query'] == 'night')
 press_search()
 page._focus = 1002
 check('the highlight is left alone if the viewer has moved on', wait('found') and page._focus == 1002)
 page._clear()
-digits('64')
+keys('ni')
 page.onAction(xbmcgui.Action(92))
-check('Back while typing deletes one', len(P['query']) == 1 and not page.closed)
+check('Back while typing deletes one', P['query'] == 'n' and not page.closed)
 page._clear()
-digits('644999')
+keys('nigxxx')
 press_search()
 check('nothing found says what does match: %s' % P.get('message'), wait('none') and P['counts'] == 'Nothing found'
-      and 'first 3 keys match' in P['message'] and P['shorter'] == 'nig' and until(lambda: page._focus == 601))
+      and 'first 3 letters match' in P['message'] and P['shorter'] == 'nig' and until(lambda: page._focus == 601))
 page.onClick(601)
 check('and shows those results', wait('found') and P['query'] == 'nig')
 page._clear()
-for typed in ('', '00'):
-    digits(typed)
+for typed in ('', ' '):
+    keys(typed)
     press_search()
     check('OK with %r typed does nothing' % typed, page.results is None and P['state'] == '')
 page._clear()
 late = page._asked
 page._asked += 1
-page._search('644', late)
+page._search('nig', late)
 check('the answer to an older search is dropped', P['state'] == '')
 
 # a key pressed while the results are being filled in
 real_item = searchpage.result_item
 searchpage.result_item = lambda kind, r: time.sleep(0.15) or real_item(kind, r)
-digits('64448')
+keys('night')
 press_search()
 until(page._filling.locked)
 t0 = time.time()
-digits('7')
+keys('s')
 took = time.time() - t0
-check('a press does not wait for results being shown: %.1f ms' % (took * 1000), took < 0.05 and page.typed == '644487')
+check('a press does not wait for results being shown: %.1f ms' % (took * 1000), took < 0.05 and P['query'] == 'nights')
 until(lambda: not page._filling.locked())
-check('and the results, now out of date, do not show', P['state'] == '' and P['counts'] == '' and page._focus == 1040)
+check('and the results, now out of date, do not show', P['state'] == '' and P['counts'] == '' and page._focus == 1018)
 searchpage.result_item = real_item
 
 # ------------------------------------------------------- opening a result
 page._clear()
-digits('64448')
+keys('night')
 press_search(); wait('found')
 xbmc.BUILTINS.clear()
 page.getControl(700).sel = 1
@@ -257,44 +230,33 @@ check('Browse films opens the groups of films', page.closed and page.then == 'ac
 page.closed = False
 page._clear()
 page.kind = 'series'
-digits('64448')
+keys('night')
 press_search(); wait('found')
 check('opened from Series, the highlight goes to the series', until(lambda: page._focus == 701))
 
-# the box says what was found, not the likeliest word
-page.speller.spell, page.known = (lambda typed: 'x' * len(typed)), ('', '')
 page._clear()
-digits('64448')
-check('before: the likeliest word', P['query'] == 'xxxxx')
-press_search(); wait('found')
-check('after: the word in the first title', P['query'] == 'night')
-page.onClick(1037)
-check('and Delete keeps it', P['query'] == 'nigh')
-
-page._clear()
-digits('6' * 60)
+keys('n' * 60)
 check('the box does not overflow', len(page.typed) == searchpage.MAX_TYPED)
 page._clear()
 t0 = time.time()
 for _ in range(1000):
-    digits('6')
+    keys('n')
     page.onClick(1037)
 check('1000 presses handled in %.0f ms' % ((time.time() - t0) * 1000), time.time() - t0 < 1)
 page.onAction(xbmcgui.Action(92))
 check('Back on an empty page closes it', page.closed)
 titles.find = lambda *a: 1 / 0
-digits('6')
+keys('n')
 press_search()
 check('a failed search says so', wait('none') and 'didn\'t work' in P['message'])
 
 # ------------------------------------------------------------------ layout
 tree = ET.parse(os.path.join(ADDON, 'resources', 'skins', 'living', '1080i', theme.SEARCH_XML))
 buttons = {int(c.get('id')): c for c in tree.iter('control') if c.get('id')}
-check('every key and list is there', set(buttons) == set(range(1000, 1010)) | {1037, 1038, 1040, 601, 602, 603, 604, 700, 701, 702})
-for n, letters in titles.NUMBER_KEYS.items():
-    text = buttons[1000 + int(n)].find('label').text
-    want = {'0': 'space', '1': '$NUMBER[1]'}.get(n, letters.strip('[]')[:-1])
-    check('key %s says %s' % (n, text), text == want)
+check('every key and list is there', set(buttons) == set(range(1000, 1039)) | {1040, 601, 602, 603, 604, 700, 701, 702})
+check('the keys have the letters the code types', all(
+    buttons[1000 + i].find('label').text == ('$NUMBER[%s]' % ch if ch.isdigit() else ch)
+    for i, ch in enumerate(searchpage.LETTERS)))
 check('the highlight can move to what is only just appearing', all(
     buttons[i].find('visible').get('allowhiddenfocus') == 'true' for i in (601, 602, 603, 604)))
 check('no label is a bare number: Kodi would show one of its own texts', not any(
@@ -302,7 +264,7 @@ check('no label is a bare number: Kodi would show one of its own texts', not any
 ARROWS = ('onleft', 'onright', 'onup', 'ondown')
 links = {i: [int(e.text) for e in c if e.tag in ARROWS] for i, c in buttons.items()}
 check('the arrow keys lead to keys that exist', {x for v in links.values() for x in v} <= set(buttons))
-reach, todo = set(), [1005]
+reach, todo = set(), [1000]
 while todo:
     i = todo.pop()
     if i not in reach:

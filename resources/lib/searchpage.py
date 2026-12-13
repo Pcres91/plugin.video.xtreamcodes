@@ -1,12 +1,8 @@
 # -*- coding: utf-8 -*-
-"""The living room look's search page: a phone's keypad, on screen or on the remote.
-
-Each key is pressed once for a letter, as on an old phone: 6 4 4 finds 'Night'. The
-on-screen pad has few keys so that the arrows have little way to go.
+"""The living room look's search page: an on-screen keyboard, and the results beside it.
 
 A key press must never wait for anything. Kodi moves around the page by itself, and a
-press only adds a character and hides results that no longer match. The box shows the
-likeliest word for the keys, from a list in memory (titles.Speller). The search runs
+press only adds a character and hides results that no longer match. The search runs
 when OK is pressed on Search, on a thread of its own (titles.find), and starting what
 was found has a thread too.
 """
@@ -21,8 +17,8 @@ from . import common, playback, theme, titles
 from .catalog import Catalog
 
 # Control ids; the layout is made by tools/living_skin.py
-KEY, DELETE, CLEAR, SEARCH = 1000, 1037, 1038, 1040     # KEY + 0 to 9
-START = KEY + 5                                         # the middle of the pad
+KEY, SPACE, DELETE, CLEAR, SEARCH = 1000, 1036, 1037, 1038, 1040
+LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789'         # KEY + 0 to 35
 SHORTER, NEW = 601, 602
 BROWSE = {603: 'vod_cats', 604: 'series_cats'}          # the add-on's lists
 # catalogue kind, window property, one, many, list of results
@@ -57,11 +53,9 @@ def query(**args):
 class SearchPage(xbmcgui.WindowXML):
     def __init__(self, *args, **kwargs):
         self.kind = 'vod'       # whose results the highlight goes to first
-        self.typed = ''         # the number keys pressed
-        self.known = ('', '')   # (keys, text) of the last search, spelled as what it found
-        self.speller = None     # until it has loaded, the box shows the numbers
+        self.typed = ''
         self.results = None     # what was last searched for, while its results show
-        self.shorter = 0        # presses that do find something, when all of them don't
+        self.shorter = 0        # letters that do find something, when all of them don't
         self.rows = {}          # list id: its rows
         self.then = None        # list of the add-on to open once the page has closed
         self._filling = threading.Lock()    # for the search threads: a key press never takes it
@@ -72,36 +66,14 @@ class SearchPage(xbmcgui.WindowXML):
     def onInit(self):
         if not self._ready:
             self._ready = True
-            self.setFocusId(START)
+            self.setFocusId(KEY)
             playback.ui_opened()
-            thread = threading.Thread(target=self._load_speller)
-            thread.daemon = True
-            thread.start()
-
-    def _load_speller(self):
-        catalog = Catalog(common.catalog_path())
-        try:
-            self.speller = titles.Speller(catalog)
-        except Exception as e:      # the numbers do work without it
-            return common.log('Search page: no spelling: %s' % e)
-        finally:
-            catalog.close()
-        typed = None
-        while typed != self.typed:      # typed on while it was being shown
-            typed = self.typed
-            self.setProperty('query', self._text(typed))
 
     # ------------------------------------------------------------- typing
-    def _text(self, typed):
-        keys, text = self.known
-        if typed and keys.startswith(typed):
-            return text[:len(typed)]
-        return self.speller.spell(typed) if self.speller else ' '.join(typed)
-
     def _typed(self, typed):
         """What is in the search box now. Results of something else go."""
-        self.typed = typed
-        self.setProperty('query', self._text(typed))
+        self.typed = typed[:MAX_TYPED]
+        self.setProperty('query', self.typed)
         if self.results is not None:
             self._asked += 1
             self.results = None
@@ -111,14 +83,14 @@ class SearchPage(xbmcgui.WindowXML):
     def _clear(self):
         """An empty page, ready to type."""
         self._typed('')
-        self.setFocusId(START)
+        self.setFocusId(KEY)
 
     def onAction(self, action):
         aid = action.getId()
         if aid in common.ACTION_DIGITS:
-            self._typed((self.typed + str(common.ACTION_DIGITS[aid]))[:MAX_TYPED])
-            if self.getFocusId() != SEARCH:
-                self.setFocusId(SEARCH)         # so that OK searches
+            self._typed(self.typed + str(common.ACTION_DIGITS[aid]))
+            if SHORTER <= self.getFocusId() < KEY:
+                self.setFocusId(SEARCH)         # what was highlighted has gone
         elif aid in ACTION_CLOSE:
             if self.results is not None:
                 self._clear()
@@ -128,8 +100,11 @@ class SearchPage(xbmcgui.WindowXML):
                 self.close()
 
     def onClick(self, control_id):
-        if KEY <= control_id < KEY + 10:
-            self._typed((self.typed + str(control_id - KEY))[:MAX_TYPED])
+        if KEY <= control_id < KEY + len(LETTERS):
+            self._typed(self.typed + LETTERS[control_id - KEY])
+        elif control_id == SPACE:
+            if self.typed and not self.typed.endswith(' '):
+                self._typed(self.typed + ' ')
         elif control_id == DELETE:
             self._typed(self.typed[:-1])
         elif control_id in (CLEAR, NEW):
@@ -149,26 +124,26 @@ class SearchPage(xbmcgui.WindowXML):
 
     # ---------------------------------------------------------- searching
     def search(self):
-        if not self.typed.strip('0'):
+        if not self.typed.strip():
             return None
         self._asked += 1
         self.results = self.typed
-        thread = threading.Thread(target=self._search, args=(self.typed, self._asked, self._text(self.typed)))
+        thread = threading.Thread(target=self._search, args=(self.typed, self._asked))
         thread.daemon = True
         thread.start()
         return thread
 
-    def _search(self, typed, number, text=''):
+    def _search(self, typed, number):
         t0 = time.time()
-        parts = [titles.NUMBER_KEYS[n] for n in typed]
+        part = typed.strip()
         catalog = Catalog(common.catalog_path())
         shorter, left = 0, 0
         try:
-            found = [titles.find(catalog, k[0], parts, SHOWN, text) for k in KINDS]
-            while not any(n for _, n in found) and len(parts) > 1 and not left and number == self._asked:
-                parts.pop()
-                left = sum(titles.find(catalog, k[0], parts, 1)[1] for k in KINDS)
-                shorter = len(parts) if left else 0
+            found = [titles.find(catalog, k[0], part, SHOWN) for k in KINDS]
+            while not any(n for _, n in found) and len(part) > 1 and not left and number == self._asked:
+                part = part[:-1].strip()
+                left = sum(titles.find(catalog, k[0], part, 1)[1] for k in KINDS)
+                shorter = len(part) if left else 0
         except Exception as e:          # say so, rather than leave the page as it was
             common.log('Search failed: %s' % e)
             found = None
@@ -181,7 +156,6 @@ class SearchPage(xbmcgui.WindowXML):
             if number != self._asked:       # typed on meanwhile: they no longer match
                 self.setProperty('state', '')
                 self.setProperty('counts', '')
-                self.setProperty('query', self._text(self.typed))
         common.log('Search page: %s found and shown in %d ms' % (
             [n for _, n in found] if found else 'nothing', (time.time() - t0) * 1000))
 
@@ -196,8 +170,6 @@ class SearchPage(xbmcgui.WindowXML):
             return
         totals = [n for _, n in found]
         first = None
-        best = next((r for r in found[0][0] or found[1][0]), None)
-        text = titles.matched(typed, best['title']) if best else None
         for (rows, total), (kind, prop, _, _, list_id) in zip(found, KINDS):
             control = self.getControl(list_id)
             control.reset()
@@ -209,15 +181,12 @@ class SearchPage(xbmcgui.WindowXML):
                 first = list_id
         if not wanted():
             return
-        if text:
-            self.known = (typed, text)
-            self.setProperty('query', text)
         self.setProperty('counts', counts(totals) or 'Nothing found')
         if first is None:
-            start = 'first key matches' if shorter == 1 else 'first %d keys match' % shorter
+            start = 'first letter matches' if shorter == 1 else 'first %d letters match' % shorter
             self.setProperty('message', 'No film, series or channel matches all of it.' + (
                 ' The {} {:,} title{}.'.format(start, left, '' if left == 1 else 's') if shorter else ''))
-            self.setProperty('shorter', self._text(typed[:shorter]))
+            self.setProperty('shorter', typed[:shorter])
         self.setProperty('state', 'found' if first else 'none')
         if wanted() and self.getFocusId() == SEARCH:     # not if the viewer has already moved on
             self.setFocusId(first or (SHORTER if shorter else NEW))

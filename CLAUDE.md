@@ -38,9 +38,8 @@ Rules (set by the owner):
   leaving or opening anything else (`living.leave_menu`).
 - The search page (`searchpage.py`, titles in `titles.py`) opens over TV mode from Films, Series
   and Search, or with `RunPlugin(plugin://plugin.video.xtreamteam/?action=search_page)`.
-  Its keypad is a phone's, pressed once for a letter: far fewer presses than a full keyboard
-  (typically 17 rather than 26 to find a film). The search matches every letter of a key; the
-  words in the box are only the likeliest (`titles.Speller`). After a change to the tables of
-  `titles.py`, raise `SCHEMA_VERSION` in `catalog.py`.
+  Its keyboard has a key for every letter. A phone's keypad was tried and rejected: it takes
+  fewer presses, but one that goes missing is hard to notice. After a change to the titles
+  table, raise `SCHEMA_VERSION` in `catalog.py`.
 - A key press must never wait for work: no search, server request or redraw of a list on a
   press. Do those on OK, on a thread.

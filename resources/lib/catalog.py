@@ -37,7 +37,7 @@ TABLES = {'live': ('live', 'stream_id'), 'vod': ('vod', 'stream_id'),
 
 _YEAR = re.compile(r'[\(\[](19\d\d|20\d\d)[\)\]]')
 
-SCHEMA_VERSION = '4.2'      # ours: upstream's 4, and the tables of titles.py
+SCHEMA_VERSION = '4.1'      # ours: upstream's 4, and the titles table (titles.py)
 
 # Group names that mark adult content ("Adult Swim" is a cartoon channel, not adult).
 ADULT_GROUP = re.compile(
