@@ -172,6 +172,9 @@ def trakt_sync_if_due():
     common.save_state(state)
 
 
+QUARTER = [None]    # the quarter of an hour the last pass was in
+
+
 def tick(monitor, win, scrobbler):
     """One pass of the service loop (every 5 s)."""
     if monitor.settings_changed:
@@ -179,6 +182,10 @@ def tick(monitor, win, scrobbler):
         apply_keymap()
         from resources.lib import living
         living.background()       # shown at once if TV mode is open
+    quarter = int(time.time() // 900)
+    if quarter != QUARTER[0]:
+        QUARTER[0] = quarter
+        common.lists_changed()      # what is on now
     mode = win.getProperty(common.PROP_REQUEST) or None
     if mode:
         win.clearProperty(common.PROP_REQUEST)

@@ -306,6 +306,15 @@ def dim(text, t=None):
     return '[COLOR %s]%s[/COLOR]' % ((t or theme.current()).dim, text)
 
 
+PROP_LISTS = 'xtreamteam.lists'     # property on Home, see lists_changed
+
+
+def lists_changed():
+    """Favourites, recent channels or what is on changed. A skin's home screen row reads its
+    list again when its address changes, so it can have this property in the address."""
+    xbmcgui.Window(10000).setProperty(PROP_LISTS, str(int(time.time())))
+
+
 def load_favs():
     return [str(x) for x in load_json('favourites.json', [])]
 
@@ -321,6 +330,7 @@ def toggle_fav(stream_id):
         favs.append(sid)
         added = True
     save_json('favourites.json', favs)
+    lists_changed()
     return added
 
 

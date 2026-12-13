@@ -190,6 +190,7 @@ def remember_zap(cat_id, stream_id, cursor=None, row=None, mode=None, windowed=F
     adult = [e for e in items if e.get('adult')][:HISTORY_KEEP]
     keep = {id(e) for e in normal + adult}
     common.save_json(HISTORY_FILE, [e for e in items if id(e) in keep])
+    common.lists_changed()
 
 
 def history():

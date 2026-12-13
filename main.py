@@ -18,7 +18,7 @@ import xbmcplugin
 from resources.lib import common, sync
 from resources.lib import library, playback, theme, tmdb, trakt, watching
 from resources.lib.playback import play_item
-from resources.lib.catalog import Catalog, build_catalog, live_rows
+from resources.lib.catalog import RECENT, Catalog, build_catalog, live_rows
 from resources.lib.epg import EPG
 from resources.lib.xtream import XtreamClient, XtreamError, b64_text
 
@@ -348,7 +348,8 @@ def live_list():
     rows, more = paginate(rows, page)
     nn = now_next_for(rows)
     for r in rows:
-        channel_item(r, nn.get(r['epg_id']), cat_id=cat_id)
+        # 'recent' is reordered by every channel watched: Up/Down go on in the channel's own group
+        channel_item(r, nn.get(r['epg_id']), cat_id=playback.own_group(r) if cat_id == RECENT else cat_id)
     if more:
         next_page('live_list', page, cat=cat_id)
     end('videos', [xbmcplugin.SORT_METHOD_UNSORTED, xbmcplugin.SORT_METHOD_LABEL])
