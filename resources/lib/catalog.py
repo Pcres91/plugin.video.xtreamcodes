@@ -37,7 +37,7 @@ TABLES = {'live': ('live', 'stream_id'), 'vod': ('vod', 'stream_id'),
 
 _YEAR = re.compile(r'[\(\[](19\d\d|20\d\d)[\)\]]')
 
-SCHEMA_VERSION = '4'
+SCHEMA_VERSION = '4.2'      # ours: upstream's 4, and the tables of titles.py
 
 # Group names that mark adult content ("Adult Swim" is a cartoon channel, not adult).
 ADULT_GROUP = re.compile(
@@ -176,6 +176,8 @@ def build_catalog(client, db_path, progress=None, abort=None):
                              _i(s.get('last_modified'))))
         con.executemany('INSERT INTO series VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', rows)
 
+        from . import titles
+        titles.build(con)
         con.executemany('INSERT INTO meta VALUES (?,?)', [
             ('account', json.dumps(account)),
             ('synced_at', str(int(time.time()))),

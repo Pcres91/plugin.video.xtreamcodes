@@ -305,7 +305,7 @@
     <control type="label">
       <left>56</left><top>1016</top><width>1808</width><height>36</height>
       <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
-      <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  $INFO[Window.Property(ok)]    [COLOR FFF3F5F0][B]Left and right[/B][/COLOR]  Earlier and later    [COLOR FFF3F5F0][B]0[/B][/COLOR]  Choose a day    [COLOR FFF3F5F0][B]CH+ CH-[/B][/COLOR]  Page    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  Now, then close</label>
+      <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  $INFO[Window.Property(ok)]    [COLOR FFF3F5F0][B]Left and right[/B][/COLOR]  Earlier and later    [COLOR FFF3F5F0][B]Up[/B][/COLOR]  Days, from the top channel    [COLOR FFF3F5F0][B]CH+ CH-[/B][/COLOR]  Page    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  Now, then close</label>
       <visible>!Control.HasFocus(400)</visible>
     </control>
     <control type="label">

@@ -29,7 +29,7 @@ S.update(server='http://127.0.0.1:%d' % srv.server_address[1], username='u', pas
          skin='2', merge_versions='true', compact_rows='false', panel_key='true', zap_enable='false', zap_fast='true', show_logos='false',
          tv_autoplay='false', zap_debounce='0')
 
-from resources.lib import common, keymap, living, livingguide, livingpanel   # noqa: E402
+from resources.lib import searchpage, common, keymap, living, livingguide, livingpanel   # noqa: E402
 from resources.lib import logocheck, overlay, playback, sync, theme, zapper   # noqa: E402
 from resources.lib.epg import EPG   # noqa: E402
 
@@ -86,12 +86,21 @@ def press(gid, win=w):
 
 press('2')
 check('OK on a group shows it', labels(c) == ['Sport HD', 'Kids'] and w._focus == 200)
-for section, action in (('#films', 'vod_cats'), ('#series', 'series_cats'), ('#search', 'search_menu')):
-    other = living.LivingWindow(theme.TV_XML, ADDON, 'living', '1080i')
-    other.onInit()
-    press(section, other)
-    check('%s closes TV mode and opens its list: %s' % (section, other.then),
-          other.closed and 'action=' + action in other.then)
+asked, stopped = [], []
+real_open, real_stop = searchpage.open_search, living.playback.stop_playback
+living.playback.stop_playback = lambda reason='': stopped.append(reason)
+for section, kind in (('#films', 'vod'), ('#series', 'series'), ('#search', 'vod')):
+    searchpage.open_search = lambda kind='vod': asked.append(kind)
+    press(section)
+    check('%s opens the search page, and the channel plays on' % section,
+          asked[-1:] == [kind] and not w.closed and not stopped)
+searchpage.open_search = lambda kind='vod': 'action=vod_cats'
+other = living.LivingWindow(theme.TV_XML, ADDON, 'living', '1080i')
+other.onInit()
+press('#films', other)
+check('a list chosen there closes TV mode first: %s' % other.then, other.closed and stopped
+      and other.then == 'ActivateWindow(Videos,"plugin://%s/?action=vod_cats")' % common.ADDON_ID)
+searchpage.open_search, living.playback.stop_playback = real_open, real_stop
 press('fav')
 check('empty favourites say how to add one', 'Press Right' in w._props['empty'] and not c.items
       and w._props['title'] == '')

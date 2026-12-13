@@ -11,7 +11,8 @@ Rules (set by the owner):
   keys from other add-ons; treat a Trakt Client Secret like a password.
 - Logs the user pastes may contain the provider login: scrub before quoting.
 - Target hardware: Raspberry Pi 4 (4 GB), LibreELEC 12.2, Kodi 21.3, Python 3.11,
-  Arctic Fuse 3 skin, LG TV remote over CEC (arrives as keyboard events). Storage is
+  Arctic Fuse 3 skin, LG TV remote over CEC (arrives as keyboard events). The LG never
+  sends its number keys to the Pi, so nothing may depend on them. Storage is
   an SD card, so avoid needless writes. The Pi slows down at 80 °C, so avoid long
   periods of heavy processing.
 - The server allows one connection per account. Never retry a rejected login.
@@ -35,3 +36,11 @@ Rules (set by the owner):
 - Kodi 21 crashes when a folder of an add-on is left while its script is ending. After
   closing a window over our menu, wait for `Container.IsUpdating` to clear before
   leaving or opening anything else (`living.leave_menu`).
+- The search page (`searchpage.py`, titles in `titles.py`) opens over TV mode from Films, Series
+  and Search, or with `RunPlugin(plugin://plugin.video.xtreamteam/?action=search_page)`.
+  Its keypad is a phone's, pressed once for a letter: far fewer presses than a full keyboard
+  (typically 17 rather than 26 to find a film). The search matches every letter of a key; the
+  words in the box are only the likeliest (`titles.Speller`). After a change to the tables of
+  `titles.py`, raise `SCHEMA_VERSION` in `catalog.py`.
+- A key press must never wait for work: no search, server request or redraw of a list on a
+  press. Do those on OK, on a thread.

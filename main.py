@@ -1441,6 +1441,18 @@ def tv():
     open_tv(before_show=close_dialogs)
 
 
+def search_page():
+    """The living room look's search page. TV mode opens it itself (living.py)."""
+    cat = get_catalog()
+    if not cat:
+        return
+    cat.close()
+    from resources.lib.searchpage import open_search
+    then = open_search()
+    if then:
+        xbmc.executebuiltin('ActivateWindow(Videos,"plugin://%s/?%s",return)' % (common.ADDON_ID, then))
+
+
 # ---------------------------------------------------------------- discover
 KIND_NAME = {'movie': 'Movies', 'tv': 'Series'}
 
@@ -1553,7 +1565,7 @@ def tm_info():
 ROUTES = {
     'discover_menu': discover_menu, 'discover_list': discover_list, 'tm_info': tm_info,
     'discover_genres': discover_genres, 'discover_decades': discover_decades,
-    'root': root, 'menu': menu, 'tv': tv, 'settings': settings, 'refresh': refresh, 'account': account,
+    'root': root, 'menu': menu, 'tv': tv, 'search_page': search_page, 'settings': settings, 'refresh': refresh, 'account': account,
     'live_cats': live_cats, 'live_list': live_list, 'guide': guide,
     'catchup_cats': catchup_cats, 'catchup_list': catchup_list,
     'catchup_days': catchup_days, 'catchup_progs': catchup_progs,

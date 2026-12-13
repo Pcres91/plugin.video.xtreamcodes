@@ -143,7 +143,7 @@ tv=[rect(0,0,1920,1080,BG,round=False),
  button(402,1564,726,300,52,f'$INFO[{W}(more_button)]','<onleft>401</onleft><onright>402</onright><onup>402</onup><ondown>500</ondown>'),
  lst(500,1244,796,620,208,620,52,sch(False,''),both(sch,500),f'<onleft>200</onleft><onup>401</onup><ondown>500</ondown>\n  <visible>{NOBROWSE}</visible>'),
  f'<control type="textbox">\n  {box(1244,520,620,300)}\n  <font>font13</font><textcolor>{GREY}</textcolor>\n  <label>OK opens a group.[CR][CR]Right lets you add it to the menu, hide it, move it or rename it, or hide many groups at once.</label>\n  <visible>{ISBROWSE}</visible>\n</control>',
- label(396,1016,1468,36,'font12',GREY,hint([('OK','Watch'),('Right','Favourite, versions, later'),('Left','Groups and menu'),('CH+ CH-','Page'),('0-9','Channel number')]),'Control.HasFocus(200)'),
+ label(396,1016,1468,36,'font12',GREY,hint([('OK','Watch'),('Right','Favourite, versions, later'),('Left','Groups and menu'),('CH+ CH-','Page')]),'Control.HasFocus(200)'),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Open'),('Right','Channels'),('Back','Close')]),'Control.HasFocus(100)'),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Open'),('Right','Options'),('CH+ CH-','Page'),('Back','Return to the menu')]),'Control.HasFocus(110)'),
  label(396,1016,1468,36,'font12',GREY,hint([('OK','Choose'),('Down','What is on later'),('Left','Channels')]),'Control.HasFocus(401) | Control.HasFocus(402)'),
@@ -216,9 +216,89 @@ for r in range(8):
          ctl('image',110+r,130,y+14,72,44,'  <aspectratio>keep</aspectratio>\n'),
          ctl('label',120+r,224,y,212,72,txt('font12',TXT).replace('</textcolor>','</textcolor><wrapmultiline>true</wrapmultiline>'))]
 gd+=[ctl('image',300,X0,Y0-8,4,8*RH+2,f'  <texture colordiffuse="{BAR}">white.png</texture>\n'),
- label(56,1016,1808,36,'font12',GREY,hint([('OK',f'$INFO[{W}(ok)]'),('Left and right','Earlier and later'),('0','Choose a day'),('CH+ CH-','Page'),('Back','Now, then close')]),'!Control.HasFocus(400)'),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK',f'$INFO[{W}(ok)]'),('Left and right','Earlier and later'),('Up','Days, from the top channel'),('CH+ CH-','Page'),('Back','Now, then close')]),'!Control.HasFocus(400)'),
  label(56,1016,1808,36,'font12',GREY,hint([('OK','Go to that day'),('Down','Programmes')]),'Control.HasFocus(400)')]
 open(L+'1080i/script-xtreamcodes-guide.xml','w').write(doc('Guide, living room look. Programme buttons are made by guide.py; see livingguide.py','','<defaultcontrol>9000</defaultcontrol>',gd))
+# ---- search page (searchpage.py). Kodi moves around it by itself.
+STATE=lambda v:f'String.IsEqual({W}(state),{v})'
+SHORT=A(STATE('none'),f'!String.IsEmpty({W}(shorter))'); NOSHORT=A(STATE('none'),f'String.IsEmpty({W}(shorter))')
+ROWS_=((700,'films'),(701,'series'),(702,'channels'))
+def to_first(d,rows):   # to the first of these rows that has anything
+    out,none='',''
+    for id,prop in rows:
+        out+=f'<on{d} condition="{A(STATE("found"),none,f"!String.IsEmpty({W}({prop}))")}">{id}</on{d}>'
+        none=A(none,f'String.IsEmpty({W}({prop}))')
+    return out
+RIGHT=f'<onright condition="String.IsEmpty({W}(state))">603</onright>'+to_first('right',ROWS_)+f'<onright condition="{SHORT}">601</onright><onright condition="{NOSHORT}">602</onright>'
+HIDDENFOCUS='<visible allowhiddenfocus="true">'     # Python moves the highlight there as it appears
+def key(id,x,y,w,h,text,nav,c=PANEL,font='font_midi_bold',v=''):
+    n=''.join(RIGHT if i=='results' else f'<on{d}>{i}</on{d}>' for d,i in nav.items() if i)
+    return f'<control type="button" id="{id}">\n  {box(x,y,w,h)}\n  <font>{font}</font><textcolor>{TXT}</textcolor><focusedcolor>{INK}</focusedcolor><align>center</align><aligny>center</aligny>\n  <texturefocus border="8" colordiffuse="{TXT}">round.png</texturefocus>\n  <texturenofocus border="8" colordiffuse="{c}">round.png</texturenofocus>\n  <textoffsetx>0</textoffsetx>\n  <label>{text}</label>\n  {n}{vis(v).replace("<visible>",HIDDENFOCUS)}\n</control>'
+PAD=((1001,1002,1003),(1004,1005,1006),(1007,1008,1009),(1037,1000,1038))
+PADTEXT={1000:'space',1001:'$NUMBER[1]',1002:'abc',1003:'def',1004:'ghi',1005:'jkl',1006:'mno',1007:'pqrs',1008:'tuv',1009:'wxyz',1037:'Delete',1038:'Clear'}
+keys=[]
+for r_,row in enumerate(PAD):
+    for c_,id in enumerate(row):
+        x,y=56+184*c_,232+112*r_
+        small=id in (1000,1037,1038)
+        keys.append(key(id,x,y,172,100,PADTEXT[id],dict(left=row[c_-1] if c_ else 0,right=row[c_+1] if c_<2 else 'results',
+            up=PAD[r_-1][c_] if r_ else 1040,down=PAD[r_+1][c_] if r_<3 else 1040),font='font_main_bold' if small else 'font_head_bold'))
+        if id not in (1001,1037,1038):      # its number, in the corner. $NUMBER: Kodi takes a plain 2 for one of its own texts
+            for c,f in ((SUB,f'Control.HasFocus({id})'),(GREY,f'!Control.HasFocus({id})')):
+                keys.append(label(x+12,y+4,30,32,'font12',c,f'$NUMBER[{id-1000}]',f))
+keys.append(key(1040,56,680,540,80,'Search',dict(up=1000,down=1002,right='results'),TRACK,'font_midi_bold'))
+# results: rows of posters, then channels. An empty row gives its place to the next one.
+def row_group(id,prop,head,y,list_,h=320):
+    up=[r for r in ROWS_ if r[0]<id]; gone=''.join(f'\n  <animation effect="slide" end="0,-{h}" time="0" condition="String.IsEmpty({W}({p}))">Conditional</animation>' for _,p in up)
+    has=A(STATE('found'),f'!String.IsEmpty({W}({prop}))')
+    return f'<control type="group">\n  {box(652,y,1212,h)}\n  <visible allowhiddenfocus="true">{has}</visible>{gone}\n'+ind([label(8,0,300,40,'font_midi_bold',TXT,head),label(180,2,500,40,'font12',GREY,f'$INFO[{W}({prop})]'),list_],2)+'\n</control>'
+def row_nav(id):
+    return f'<onleft>1006</onleft>\n  '+to_first('down',[r for r in ROWS_ if r[0]>id])+to_first('up',[r for r in reversed(ROWS_) if r[0]<id])
+def poster(on,cond=''):
+    t=label(8,240,155,30,'font12',INK if on else GREY,'$INFO[ListItem.Label]',cond)
+    if on: t=t.replace('</control>','  <scroll>true</scroll>\n</control>')
+    noart='String.IsEmpty(ListItem.Art(poster))'
+    return ([rect(0,0,171,276,TXT,cond)] if on else [])+[rect(8,8,155,228,PANEL,cond),
+        f'<control type="textbox">\n  {box(16,60,139,150)}\n  <font>font12</font><textcolor>{TXT}</textcolor><align>center</align>\n  <label>$INFO[ListItem.Label]</label>{vis(A(cond,noart))}\n</control>',
+        f'<control type="image">\n  {box(8,8,155,228)}\n  <aspectratio>scale</aspectratio>\n  <texture background="true">$INFO[ListItem.Art(poster)]</texture>{vis(cond)}\n</control>',t]
+def chan_tile(on,cond=''):
+    t=label(20,0,262,60,'font13',INK if on else TXT,'$INFO[ListItem.Label]',cond)
+    if on: t=t.replace('</control>','  <scroll>true</scroll>\n</control>')
+    return [rect(0,0,292,60,TXT if on else PANEL,cond),t]
+def results(id,w,h,f): return lst(id,0,44,1212,h,w,h,f(False),both(f,id),row_nav(id),'horizontal')
+found=[row_group(700,'films','Films',224,results(700,171,276,poster)),
+       row_group(701,'series','Series',544,results(701,171,276,poster)),
+       row_group(702,'channels','Channels',864,results(702,302,60,chan_tile),120).replace('end="0,-120"','end="0,-320"')]
+FOUND='Control.HasFocus(700) | Control.HasFocus(701) | Control.HasFocus(702)'; OTHER='Control.HasFocus(601) | Control.HasFocus(602) | Control.HasFocus(603) | Control.HasFocus(604)'; IDLE=f'String.IsEmpty({W}(state))'
+se=[rect(0,0,1920,1080,BG,round=False),
+ label(56,52,900,60,'font_head_bold',TXT,'Search'),
+ label(1564,52,300,60,'font_head_bold',TXT,'$INFO[System.Time]','','right'),
+ '<!-- what was typed -->',
+ rect(56,132,1808,72,PANEL),
+ label(84,132,1100,72,'font_midi_bold',TXT,f'$INFO[{W}(query)][COLOR {BAR}] |[/COLOR]',f'!String.IsEmpty({W}(query))'),
+ label(84,132,1100,72,'font13',GREY,f'[COLOR {BAR}]|[/COLOR] Type a film, series or channel',f'String.IsEmpty({W}(query))'),
+ label(1240,132,600,72,'font13',GREY,f'$INFO[{W}(counts)]','','right'),
+ '<!-- keypad -->']+keys+[
+ label(56,788,540,40,'font_main_bold',TXT,'One press for each letter'),
+ f'<control type="textbox">\n  {box(56,832,540,110)}\n  <font>font13</font><textcolor>{GREY}</textcolor>\n  <label>Night is mno, ghi, ghi, ghi, tuv. The word puts itself right as you type.</label>\n</control>',
+ '<!-- nothing searched for yet -->',
+ label(660,232,900,40,'font_midi_bold',TXT,'Or look around',IDLE),
+ key(603,660,288,420,80,'Browse films',dict(left=1006,right=604),font='font_main_bold',v=IDLE),
+ key(604,1096,288,420,80,'Browse series',dict(left=603),font='font_main_bold',v=IDLE),
+ '<!-- results -->']+found+[
+ rect(660,232,1204,528,PANEL,STATE('none')),
+ label(700,370,1124,60,'font_head_bold',TXT,'Nothing found',STATE('none'),'center'),
+ f'<control type="textbox">\n  {box(800,440,924,90)}\n  <font>font13</font><textcolor>{GREY}</textcolor><align>center</align>\n  <label>$INFO[{W}(message)]</label>{vis(STATE("none"))}\n</control>',
+ key(601,760,560,620,64,f'Show results for $INFO[{W}(shorter)]',dict(left=1006,right=602),TRACK,'font_main_bold',SHORT),
+ key(602,1400,560,300,64,'New search',dict(left=601),TRACK,'font_main_bold',STATE('none')).replace('<onleft>601</onleft>',f'<onleft condition="{SHORT}">601</onleft><onleft condition="{NOSHORT}">1006</onleft>'),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Type'),('Down','Search'),('Back','Delete the last one, or close')]),A('!Control.HasFocus(1040)',f'![{FOUND}]',f'![{OTHER}]',f'String.IsEmpty({W}(state))')),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Type'),('Right','Results'),('Back','New search')]),A('!Control.HasFocus(1040)',f'![{FOUND}]',f'![{OTHER}]',f'!String.IsEmpty({W}(state))')),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Search'),('Up','Keypad'),('Back','Delete the last one, or close')]),A('Control.HasFocus(1040)',f'String.IsEmpty({W}(state))')),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Search'),('Right','Results'),('Back','New search')]),A('Control.HasFocus(1040)',f'!String.IsEmpty({W}(state))')),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Watch'),('Left','Keypad'),('Back','New search')]),'Control.HasFocus(700) | Control.HasFocus(702)'),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Episodes'),('Left','Keypad'),('Back','New search')]),'Control.HasFocus(701)'),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Choose'),('Left','Keypad')]),OTHER)]
+open(L+'1080i/script-xtreamcodes-search.xml','w').write(doc('Search page, living room look. See searchpage.py','','<defaultcontrol>1005</defaultcontrol>',se))
 # ---- guide and timeline: the default layout in these colours
 M={'0B0F18':'1B2A2A','101828':'263A39','111827':'263A39','1B2A44':'263A39','4FA3FF':'FF8466','2A6FDB':'F3F5F0','FF9F1C':'FF8466','AAB4C8':'B4C4BF','8A94A8':'B4C4BF','6A7488':'B4C4BF','E6EAF2':'F3F5F0','C8D0DE':'F3F5F0','D0D8E8':'F3F5F0','5A6478':'8DA09B'}
 left=set()

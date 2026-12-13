@@ -12,7 +12,6 @@ livingpanel.py is the panel shown while watching, livingguide.py the guide. The
 layouts are in resources/skins/living/.
 """
 import math
-import re
 import threading
 import time
 
@@ -21,6 +20,7 @@ import xbmcgui
 
 from . import common, customize, groups, logocheck, playback, reminders, theme
 from .catalog import FIND, RECENT, live_rows, search_term
+from .titles import QUALITY, version_key
 from .tvwindow import (ACTION_CH_DOWN, ACTION_CH_UP, ACTION_CLOSE, ACTION_CONTEXT, ACTION_PAGE_DOWN,
                        ACTION_PAGE_UP, CHANNELS, DOWN, GROUPS, UP, TVWindow)
 
@@ -37,21 +37,11 @@ TILES = (('FFE9EEE6', 'FF1F4E5F'), ('FF1F4E5F', 'FFFFFFFF'), ('FF7A2E3A', 'FFFFF
          ('FFE8C66A', 'FF2A2410'), ('FF3B3558', 'FFFFFFFF'), ('FF2F6B45', 'FFFFFFFF'))
 SECTIONS = (('#guide', 'Guide'), ('#films', 'Films'), ('#series', 'Series'),
             ('#search', 'Search'), ('#settings', 'Settings'))
-LISTS = {'#films': 'vod_cats', '#series': 'series_cats', '#search': 'search_menu&kind=all'}
+SEARCHES = {'#films': 'vod', '#series': 'series', '#search': 'vod'}     # whose results come first
 OWN = (('#find', 'Find a channel'), ('fav', 'Favourites'), (RECENT, 'Recent'))
-_QUALITY = re.compile(r'\b(UHD|FHD|HD|SD|4K|8K|HEVC|H\.?26[45]|RAW|VIP|BACKUP|LB|HB|LQ|HQ|'
-                      r'\d{3,4}[pi]|\d{2} ?FPS)\b|[\u02b0-\u02b8\u1d2c-\u1d6a\u2070-\u209f]', re.I)
 
 
 # ------------------------------------------------ one row for all versions of a channel
-def version_key(name):
-    """What the versions of a channel have in common: 'Sky News HD', 'Sky News SD' and
-    'Sky News HEVC (1080p)' -> 'sky news'. 'ITV +1' stays apart: it shows something else."""
-    s = re.sub(r'[\[({][\s,/|.-]*[\])}]', ' ', _QUALITY.sub(' ', name or ''))
-    s = re.sub(r'\s+', ' ', s).replace(' +', '+').strip(' -|:/').lower()
-    return s or (name or '').strip().lower()
-
-
 def merge(rows, playing=None):
     """(rows with one per channel, {stream id shown: all its versions}).
 
@@ -74,7 +64,7 @@ def merge(rows, playing=None):
         if len(same) > 1:
             by_id = {r['stream_id']: r for r in same}
             row = (by_id.get(playing) or by_id.get(chosen.get(key))
-                   or next((r for r in same if not _QUALITY.search(r['name'])), row))
+                   or next((r for r in same if not QUALITY.search(r['name'])), row))
         out.append(row)
         versions[row['stream_id']] = same
     return out, versions
@@ -310,7 +300,7 @@ class LivingWindow(TVWindow):
             return
         what = options[pick][1]
         if what is None:
-            self._leave_for('menu')
+            self._leave_for('action=menu')
         elif '(' in what:
             xbmc.executebuiltin(what)
         else:
@@ -322,12 +312,20 @@ class LivingWindow(TVWindow):
         _home().setProperty(LEAVING, str(time.time()))      # see leave_menu
         super().close()
 
-    def _leave_for(self, action):
+    def _search(self, kind):
+        """The search page, over TV mode: the channel plays on."""
+        from .searchpage import open_search
+        then = open_search(kind)
+        self._last_pos = -1         # show the highlighted channel again
+        if then:
+            self._leave_for(then)
+
+    def _leave_for(self, args):
         """Open one of the add-on's Kodi lists. Kodi forgets a window that a list opens
         over, so TV mode closes; Back from the list reaches the add-on's menu, which
         opens TV mode again. The channel would play on unseen, so it stops."""
-        playback.stop_playback('opened %s' % action)
-        self.then = 'ActivateWindow(Videos,"plugin://%s/?action=%s")' % (common.ADDON_ID, action)
+        playback.stop_playback('opened %s' % args)
+        self.then = 'ActivateWindow(Videos,"plugin://%s/?%s")' % (common.ADDON_ID, args)
         self.close()
 
     def _menu_entry(self):
@@ -483,8 +481,8 @@ class LivingWindow(TVWindow):
         if control_id == GROUPS:
             entry = self._menu_entry()
             gid = entry['id'] if entry else ''
-            if gid in LISTS:
-                return self._leave_for(LISTS[gid])
+            if gid in SEARCHES:
+                return self._search(SEARCHES[gid])
             if gid.startswith('#'):
                 return {'#guide': self.open_grid, '#settings': self._settings,
                         '#find': self._find, '#groups': self._browse}[gid]()

@@ -31,6 +31,7 @@ BANNER_XML = 'script-xtreamcodes-banner.xml'
 COVER_XML = 'script-xtreamcodes-cover.xml'
 TIMELINE_XML = 'script-xtreamcodes-timeline.xml'
 PANEL_XML = 'script-xtreamcodes-panel.xml'   # living room look only
+SEARCH_XML = 'script-xtreamcodes-search.xml'  # living room look only
 
 FIELDS = ('menu_bg', 'sel_bg', 'sel_mark', 'panel', 'head_bg', 'accent', 'playing',
           'catchup', 'fav', 'dim', 'grey', 'text', 'text_sel')
