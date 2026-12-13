@@ -310,6 +310,9 @@ class LivingWindow(TVWindow):
 
     def close(self):
         _home().setProperty(LEAVING, str(time.time()))      # see leave_menu
+        if not getattr(self, '_ui_done', False):
+            playback.announce_end()
+            self.setProperty('tuning', 'Closing...')        # takes a second or two
         super().close()
 
     def _search(self, kind):

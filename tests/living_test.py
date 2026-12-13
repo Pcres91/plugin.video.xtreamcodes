@@ -281,6 +281,27 @@ time.sleep(0.8)
 check('asked again, nothing changed, nobody told', len(asked_at) == 4 and told == [1])
 socket.create_connection, S['show_logos'] = real_connect, 'false'
 
+# ------------------------------------------------------- 'Starting...'
+xbmc.Player.FILE = ''
+playback.UI['win'] = w
+real_play, xbmc.Player.play = xbmc.Player.play, lambda self, *a, **k: None      # Kodi is still opening it
+w.play_channel(w.rows[0])
+sid = w.rows[0]['stream_id']
+time.sleep(3)
+check('Starting... stays while there is no picture', w._props['tuning'].startswith('Starting'))
+xbmcgui.Window(10000).setProperty(playback.PROP_LIVE_OK, '%s|%f' % (sid, time.time()))
+time.sleep(0.5)
+check('and goes when there is', w._props['tuning'] == '')
+w.play_channel(w.rows[0])
+w.play_channel(w.rows[1])
+time.sleep(0.5)
+check('a second channel keeps its own note', w.rows[1]['name'] in w._props['tuning'])
+playback.set_offline(w.rows[1]['stream_id'], True)
+time.sleep(0.5)
+check('a channel that fails ends it', w._props['tuning'] == '')
+playback.set_offline(w.rows[1]['stream_id'], False)
+xbmc.Player.play, playback.UI['win'] = real_play, None
+
 # ------------------------------------------------------- programme titles
 from resources.lib.epg import plain_title   # noqa: E402
 for title, want in (('WSL: Palace v City \u1d38\u1da6\u1d5b\u1d49', 'WSL: Palace v City (Live)'),

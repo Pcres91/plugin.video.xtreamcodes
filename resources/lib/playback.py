@@ -607,8 +607,63 @@ def own_group(row):
 UI = {'win': None}   # the add-on window on screen (TV mode / grid guide), if any
 
 
+NOTE_MAX = 25        # seconds the note stays at most
+_NOTE = {'now': None}
+
+
+class _Note(object):
+    """'Starting...' for one channel. A newer note replaces it."""
+
+    def __init__(self, win):
+        self.win = win
+        self.url = self.sid = None
+        self.played = self.seen = 0.0
+
+    def play(self, url, sid=None):
+        """Kodi was just told to play this."""
+        self.url, self.sid, self.played = url, sid, time.time()
+
+    def over(self):
+        """There is a picture, or there will not be one."""
+        if not self.played:
+            return False
+        if self.sid is not None:
+            if is_offline(self.sid):
+                return True
+            # Written by the service as the picture appears. Another channel's counts
+            # too: the service went back to the one before.
+            when = xbmcgui.Window(10000).getProperty(PROP_LIVE_OK).partition('|')[2]
+            try:
+                if float(when) >= self.played:
+                    return True
+            except ValueError:
+                pass
+        # Recordings, or the service is not running: has Kodi had video for a second?
+        player = xbmc.Player()
+        try:
+            ok = (player.isPlayingVideo() and player.getPlayingFile().startswith(self.url)
+                  and not xbmc.getCondVisibility('Player.Caching'))
+        except RuntimeError:
+            ok = False
+        if not ok:
+            self.seen = 0.0
+        elif not self.seen:
+            self.seen = time.time()
+        return bool(self.seen) and time.time() - self.seen >= 1.0
+
+    def watch(self):
+        monitor = xbmc.Monitor()
+        until = time.time() + NOTE_MAX
+        while time.time() < until and not self.over():
+            time.sleep(0.05)        # also when waitForAbort returns at once
+            if monitor.waitForAbort(0.15) or _NOTE['now'] is not self or UI['win'] is not self.win:
+                return
+        if _NOTE['now'] is self:
+            announce_end()
+
+
 def announce_start(name):
-    """Say right away that a channel is being opened (it takes a second or two).
+    """Say right away that a channel is being opened (it takes a few seconds).
 
     Inside TV mode or the grid guide the note replaces the mini player until the
     picture appears; anywhere else (lists, search, reminders) it is a short pop-up.
@@ -618,25 +673,19 @@ def announce_start(name):
         common.notify('Starting %s...' % name, 3000)
         return
     win.setProperty('tuning', 'Starting\n%s...' % name)
-    until = time.time() + 2.5
+    note = _NOTE['now'] = _Note(win)
+    threading.Thread(target=note.watch, daemon=True).start()
 
-    def clear():
-        monitor = xbmc.Monitor()
-        while time.time() < until:
-            if monitor.waitForAbort(0.2):
-                return
-        for _ in range(60):   # keep it while Kodi is still buffering
-            if not xbmc.getCondVisibility('Player.Caching') or monitor.waitForAbort(0.2):
-                break
-        if UI['win'] is win:
-            try:
-                win.setProperty('tuning', '')
-            except Exception:
-                pass
-    threading.Thread(target=clear, daemon=True).start()
+
+def announce_play(url, sid=None):
+    """The channel announced was handed to Kodi: the note stays until its picture."""
+    note = _NOTE['now']
+    if note is not None:
+        note.play(url, sid)
 
 
 def announce_end():
+    _NOTE['now'] = None
     win = UI['win']
     if win is not None:
         try:
@@ -680,6 +729,7 @@ def _start_live(row, cat_id, windowed, announce, wanted=None):
     xbmcgui.Window(10000).clearProperty(common.ADDON_ID + '.trakt_now')
     # timing for the "Picture on screen" log line (was only set by Up/Down)
     xbmcgui.Window(10000).setProperty(PROP_TUNE_T, '%f' % t_start)
+    announce_play(path.split('|')[0], row['stream_id'])
     xbmc.Player().play(path, li, windowed)
     watch_engine(row, windowed)
     return True
@@ -750,6 +800,7 @@ def _start_catchup(stream_id, start, duration_min, title, windowed, restart, row
     if icon:
         li.setArt({'thumb': icon, 'icon': icon})
     xbmcgui.Window(10000).clearProperty(common.ADDON_ID + '.trakt_now')
+    announce_play(url)
     xbmc.Player().play(path, li, windowed)
     return True
 
