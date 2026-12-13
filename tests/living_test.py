@@ -248,6 +248,39 @@ check('a logo answered with no picture is found: %d' % len(bad), bad == [base + 
 check('no answer is not held against the logo', logocheck.loads('http://127.0.0.1:1/x.png'))
 check('remembered', bad[0] in common.load_json('bad_logos.json', {}))
 S['show_logos'] = 'false'
+# a logo host that does not answer must not hold up the window
+import socket   # noqa: E402
+asked_at, real_connect = [], socket.create_connection
+
+
+def slow(at, timeout=None):
+    asked_at.append(at)
+    time.sleep(0.5)
+    if at[0] == 'dead.example':
+        raise OSError('no answer')
+    return type('S', (), {'close': lambda self: None})()
+
+
+socket.create_connection = slow
+S['show_logos'] = 'true'
+urls, told = ['http://dead.example/a.png', 'http://dead.example/b.png', 'http://up.example/c.png'], []
+t0 = time.time()
+first = common.logos_now(urls, lambda: told.append(1))
+check('logos: no waiting, and none until the host is known', time.time() - t0 < 0.2 and not any(first.values()))
+time.sleep(0.8)
+check('each host is asked once: %s' % asked_at, sorted(asked_at) == [('dead.example', 80), ('up.example', 80)])
+check('then the window is told, and shows what works', told == [1] and common.logos_now(urls)
+      == {urls[0]: '', urls[1]: '', urls[2]: urls[2]})
+hosts = common._logo_hosts()
+for h in hosts.values():
+    h[0] -= common.LOGO_TTL + 1
+xbmcgui.Window(10000).setProperty(common.PROP_LOGO_HOSTS, __import__('json').dumps(hosts))
+check('an old answer still counts while it is asked again',
+      common.logos_now(urls, lambda: told.append(2))[urls[2]] == urls[2])
+time.sleep(0.8)
+check('asked again, nothing changed, nobody told', len(asked_at) == 4 and told == [1])
+socket.create_connection, S['show_logos'] = real_connect, 'false'
+
 # ------------------------------------------------------- programme titles
 from resources.lib.epg import plain_title   # noqa: E402
 for title, want in (('WSL: Palace v City \u1d38\u1da6\u1d5b\u1d49', 'WSL: Palace v City (Live)'),

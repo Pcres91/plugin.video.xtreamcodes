@@ -68,30 +68,30 @@ LOGO_TTL = 600        # seconds a logo host's answer is remembered
 LOGO_CONNECT = 1.5    # seconds to wait for the host when finding out
 
 
-def _logo_host_ok(url):
-    """Does the host serving this logo answer at all? Remembered for LOGO_TTL.
+_LOGO_LOCK = threading.Lock()
+_LOGO_CHECKING = set()      # hosts being asked in the background
 
-    Kodi loads logos on its own threads and retries an unreachable host's every URL
-    with long timeouts; on a big catalogue that kept Kodi busy for minutes and made
-    channel changes crawl. One short connect decides for the whole host.
-    """
+
+def _logo_host(url):
+    """(host, port) that serves this logo, or None if there is nothing to find out."""
     try:
         parts = urllib.parse.urlsplit(url)
         host = parts.hostname
         port = parts.port or (443 if parts.scheme == 'https' else 80)
     except ValueError:
-        return True
-    if not host or parts.scheme not in ('http', 'https'):
-        return True
-    win = xbmcgui.Window(10000)
+        return None
+    return (host, port) if host and parts.scheme in ('http', 'https') else None
+
+
+def _logo_hosts():
     try:
-        known = json.loads(win.getProperty(PROP_LOGO_HOSTS) or '{}')
+        return json.loads(xbmcgui.Window(10000).getProperty(PROP_LOGO_HOSTS) or '{}')
     except ValueError:
-        known = {}
-    key = '%s:%s' % (host, port)
-    seen = known.get(key)
-    if seen and time.time() - seen[0] < LOGO_TTL:
-        return bool(seen[1])
+        return {}
+
+
+def _ask_logo_host(host, port):
+    """Connect once, and remember whether the host answered."""
     try:
         socket.create_connection((host, port), LOGO_CONNECT).close()
         ok = True
@@ -99,21 +99,99 @@ def _logo_host_ok(url):
         ok = False
         log('Channel logos from %s do not answer: not asking for them for %d min' % (
             host, LOGO_TTL // 60))
-    known[key] = [time.time(), ok]
-    win.setProperty(PROP_LOGO_HOSTS, json.dumps(known))
+    with _LOGO_LOCK:
+        known = _logo_hosts()
+        known['%s:%s' % (host, port)] = [time.time(), ok]
+        xbmcgui.Window(10000).setProperty(PROP_LOGO_HOSTS, json.dumps(known))
     return ok
+
+
+def _logo_host_ok(url):
+    """Does the host serving this logo answer at all? Remembered for LOGO_TTL.
+
+    Kodi loads logos on its own threads and retries an unreachable host's every URL
+    with long timeouts; on a big catalogue that kept Kodi busy for minutes and made
+    channel changes crawl. One short connect decides for the whole host.
+    """
+    at = _logo_host(url)
+    if at is None:
+        return True
+    seen = _logo_hosts().get('%s:%s' % at)
+    if seen and time.time() - seen[0] < LOGO_TTL:
+        return bool(seen[1])
+    return _ask_logo_host(*at)
 
 
 def logo(url, live=True):
     """The logo URL to hand to Kodi, or '' (a stock icon is used instead).
 
     '' when channel logos are switched off (live=True only), or when the logo's host
-    does not answer."""
+    does not answer. May wait LOGO_CONNECT for a host: windows use logos_now()."""
     if not url:
         return ''
     if live and not setting_bool('show_logos'):
         return ''
     return url if _logo_host_ok(url) else ''
+
+
+def logos_now(urls, done=None):
+    """{url: what to hand to Kodi} for channel logos, without waiting for any host.
+
+    An old answer still counts. A host not heard from yet gives '', so that a window
+    opens at once. Hosts with an old answer or none are asked in the background, and
+    then done() is called, if an answer changed."""
+    urls = {u for u in urls if u}
+    if not urls or not setting_bool('show_logos'):
+        return {}
+    known, now = _logo_hosts(), time.time()
+    out, ask = {}, {}
+    for url in urls:
+        at = _logo_host(url)
+        seen = known.get('%s:%s' % at) if at else None
+        out[url] = url if at is None or (seen and seen[1]) else ''
+        if at and not (seen and now - seen[0] < LOGO_TTL):
+            ask[at] = bool(seen and seen[1])
+    with _LOGO_LOCK:
+        # A window that wants to be told asks for itself: whoever is asking already
+        # would not tell it.
+        new = {at: was for at, was in ask.items() if done or at not in _LOGO_CHECKING}
+        _LOGO_CHECKING.update(new)
+    if new:
+        threading.Thread(target=_ask_logo_hosts, args=(new, done), daemon=True).start()
+    return out
+
+
+def _ask_logo_hosts(hosts, done):
+    changed = []
+
+    def ask(at, was):
+        try:
+            if _ask_logo_host(*at) != was:
+                changed.append(at)
+        finally:
+            with _LOGO_LOCK:
+                _LOGO_CHECKING.discard(at)
+    each = [threading.Thread(target=ask, args=h, daemon=True) for h in hosts.items()]
+    for t in each:
+        t.start()
+    for t in each:
+        t.join()
+    if changed and done:
+        try:
+            done()
+        except Exception as e:      # the window has closed
+            log('Logos not refreshed: %s' % e)
+
+
+def finish_threads(seconds):
+    """Let this script's background threads end before it does."""
+    until = time.time() + seconds
+    for t in threading.enumerate():
+        if t is not threading.current_thread() and t is not threading.main_thread():
+            try:
+                t.join(max(0, until - time.time()))
+            except RuntimeError:    # a thread of Kodi's
+                pass
 
 
 def user_agent():

@@ -27,7 +27,7 @@ PROP_PANEL = common.ADDON_ID + '.panel'   # when the panel was opened: one at a 
 
 class Panel(xbmcgui.WindowXMLDialog):
     def __init__(self, *args, **kwargs):
-        self.rows, self.progs = [], {}
+        self.rows, self.progs, self.logos = [], {}, {}
         self.sel = 0
         self.strip = False
         self.choice = None    # a channel row, ('key', name, digit), 'all', 'osd', 'recall' or None
@@ -38,7 +38,7 @@ class Panel(xbmcgui.WindowXMLDialog):
         return self.progs.get((row['epg_id'] or '').lower()) or []
 
     def _logo(self, row):
-        url = common.logo(row['icon'])
+        url = self.logos.get(row['icon'], '')
         return '' if logocheck.is_bad(url) else url
 
     def onInit(self):
@@ -148,6 +148,7 @@ def open_panel(state):
         return xbmc.executebuiltin('Action(OSD)')
     win = Panel(theme.PANEL_XML, common.ADDON_PATH, theme.SKIN_LIVING, '1080i')
     win.rows, win.sel = rows, sel
+    win.logos = common.logos_now([r['icon'] for r in rows])
     guide = EPG(common.epg_path())
     try:
         win.progs = guide.now_next([r['epg_id'] for r in rows], count=2)

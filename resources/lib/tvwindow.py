@@ -187,6 +187,7 @@ class TVWindow(xbmcgui.WindowXML):
         self.view_start, self.view_end = start, end
         self.top_more, self.bottom_more = start > 0, end < len(rows)
         offline = playback.offline_ids()
+        logos = common.logos_now([rows[i]['icon'] for i in range(start, end)], self._refresh_logos)
         items = []
         grey = self._theme.grey
         if self.top_more:
@@ -202,7 +203,7 @@ class TVWindow(xbmcgui.WindowXML):
                 self._grey.add(i)
             else:
                 li = xbmcgui.ListItem(label, offscreen=True)
-            logo = common.logo(r['icon'])
+            logo = logos.get(r['icon'], '')
             li.setArt({'icon': logo or 'DefaultAddonPVRClient.png'})
             self._dress(li, r, logo)
             if r['stream_id'] == self.playing_id:
@@ -222,6 +223,19 @@ class TVWindow(xbmcgui.WindowXML):
                 self._fill_labels(guide, min(max(sel, start), end - 1))
             finally:
                 guide.close()
+
+    def _refresh_logos(self):
+        """A logo host answered differently from before: draw the logos again."""
+        rows, start, end = self.rows, self.view_start, self.view_end
+        logos = common.logos_now([rows[i]['icon'] for i in range(start, end)])
+        for i in range(start, end):
+            pos = self._idx_to_pos(i)
+            if self._stop.is_set() or rows is not self.rows or pos is None:
+                return              # another list is on screen: it has its own logos
+            if rows[i]['icon'] and pos < self.chan_ctl.size():
+                li, logo = self.chan_ctl.getListItem(pos), logos.get(rows[i]['icon'], '')
+                li.setArt({'icon': logo or 'DefaultAddonPVRClient.png'})
+                self._dress(li, rows[i], logo)
 
     # positions in the list control <-> indexes in self.rows
     def _idx_to_pos(self, idx):
@@ -744,3 +758,5 @@ def open_tv(before_show=None):
     if window is not TVWindow:
         from .living import leave_menu
         leave_menu(then)
+    # Kodi can crash when a script ends while its threads still run.
+    common.finish_threads(5)

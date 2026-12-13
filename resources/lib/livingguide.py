@@ -85,7 +85,7 @@ class LivingGuide(GuideWindow):
             for ctl in (name, number, short):
                 ctl.setLabel('')
             return tile.setVisible(False)
-        url = common.logo(row['icon'])
+        url = common.logos_now([row['icon']]).get(row['icon'], '')
         url = '' if logocheck.is_bad(url) else url
         back, text = TILES[sum(map(ord, row['name'])) % len(TILES)]
         logo.setImage(url)

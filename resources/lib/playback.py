@@ -129,7 +129,7 @@ def live_item(row):
     label = channel_label(row)
     path, li = play_item(url, 'hls' if hls else 'ts',
                          {'title': label, 'mediatype': 'video'}, label=label, live=True)
-    icon = common.logo(row['icon'])
+    icon = common.logos_now([row['icon']]).get(row['icon'])     # a channel change must not wait
     if icon:
         li.setArt({'thumb': icon, 'icon': icon})
     return path, li

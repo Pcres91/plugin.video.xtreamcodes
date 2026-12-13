@@ -346,6 +346,8 @@ class LivingWindow(TVWindow):
     def _dress(self, li, row, logo):
         if logocheck.is_bad(logo):
             logo = ''
+        if not logo:
+            li.setProperty('logo', '')
         dress(li, row, logo, row['num'] or self.index.get(row['stream_id'], 0) + 1)
 
     def _label(self, li, idx, offline, now_title=None):
