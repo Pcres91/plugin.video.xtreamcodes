@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """The living room look's search page: an on-screen keyboard, and the results beside it.
+This one finds films and series; livesearch.py, made from it, finds live TV.
 
 A key press must never wait for anything. Kodi moves around the page by itself, and a
 press only adds a character and hides results that no longer match. The search runs
@@ -128,6 +129,7 @@ class SearchPage(xbmcgui.WindowXML):
             return None
         self._asked += 1
         self.results = self.typed
+        self.setProperty('counts', 'Searching...')
         thread = threading.Thread(target=self._search, args=(self.typed, self._asked))
         thread.daemon = True
         thread.start()
@@ -159,15 +161,18 @@ class SearchPage(xbmcgui.WindowXML):
         common.log('Search page: %s found and shown in %d ms' % (
             [n for _, n in found] if found else 'nothing', (time.time() - t0) * 1000))
 
+    def _show_failed(self):
+        self.shorter = 0
+        self.setProperty('message', 'The search didn\'t work. Try again, or update the channels '
+                                    'and guide in Settings.')
+        self.setProperty('shorter', '')
+        self.setProperty('counts', '')
+        self.setProperty('state', 'none')
+
     def _show_results(self, typed, found, shorter, left, wanted):
         self.shorter = shorter
         if found is None:
-            self.setProperty('message', 'The search didn\'t work. Try again, or update the channels '
-                                        'and guide in Settings.')
-            self.setProperty('shorter', '')
-            self.setProperty('counts', '')
-            self.setProperty('state', 'none')
-            return
+            return self._show_failed()
         totals = [n for _, n in found]
         first = None
         for (rows, total), (kind, prop, _, _, list_id) in zip(found, KINDS):
@@ -226,7 +231,11 @@ class SearchPage(xbmcgui.WindowXML):
 def open_search(kind='vod'):
     """Show the page. Returns the list of the add-on to open next ('action=...'), if any:
     the caller does, after closing its own window."""
-    win = SearchPage(theme.SEARCH_XML, common.ADDON_PATH, theme.SKIN_LIVING, '1080i')
+    if kind == 'live':
+        from .livesearch import LiveSearch as page
+    else:
+        page = SearchPage
+    win = page(theme.SEARCH_XML, common.ADDON_PATH, theme.SKIN_LIVING, '1080i')
     win.kind = kind
     try:
         win.doModal()

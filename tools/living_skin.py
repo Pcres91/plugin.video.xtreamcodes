@@ -227,7 +227,9 @@ def to_first(d,rows):   # to the first of these rows that has anything
         out+=f'<on{d} condition="{A(STATE("found"),none,f"!String.IsEmpty({W}({prop}))")}">{id}</on{d}>'
         none=A(none,f'String.IsEmpty({W}({prop}))')
     return out
-RIGHT=f'<onright condition="String.IsEmpty({W}(state))">603</onright>'+to_first('right',ROWS_)+f'<onright condition="{SHORT}">601</onright><onright condition="{NOSHORT}">602</onright>'
+LIVE,FILMS=STATE('live').replace('(state)','(mode)'),f'String.IsEmpty({W}(mode))'     # the two search pages
+IDLE=f'String.IsEmpty({W}(state))'; RECENT=f'!String.IsEmpty({W}(recent))'
+RIGHT=f'<onright condition="{A(IDLE,FILMS)}">603</onright><onright condition="{A(IDLE,LIVE,RECENT)}">710</onright><onright condition="{A(STATE("found"),LIVE)}">703</onright>'+to_first('right',ROWS_)+f'<onright condition="{SHORT}">601</onright><onright condition="{NOSHORT}">602</onright>'
 HIDDENFOCUS='<visible allowhiddenfocus="true">'     # Python moves the highlight there as it appears
 def key(id,x,y,w,h,text,nav,c=PANEL,font='font_midi_bold',v=''):
     n=''.join(RIGHT if i=='results' else f'<on{d}>{i}</on{d}>' for d,i in nav.items() if i)
@@ -266,28 +268,52 @@ def results(id,w,h,f): return lst(id,0,44,1212,h,w,h,f(False),both(f,id),row_nav
 found=[row_group(700,'films','Films',224,results(700,171,276,poster)),
        row_group(701,'series','Series',544,results(701,171,276,poster)),
        row_group(702,'channels','Channels',864,results(702,302,60,chan_tile),120).replace('end="0,-120"','end="0,-320"')]
-FOUND='Control.HasFocus(700) | Control.HasFocus(701) | Control.HasFocus(702)'; OTHER='Control.HasFocus(601) | Control.HasFocus(602) | Control.HasFocus(603) | Control.HasFocus(604)'; IDLE=f'String.IsEmpty({W}(state))'
+FOUND='Control.HasFocus(700) | Control.HasFocus(701) | Control.HasFocus(702)'; OTHER='Control.HasFocus(601) | Control.HasFocus(602) | Control.HasFocus(603) | Control.HasFocus(604)'
+# live TV: one list of everything found. The section is named beside its first row.
+KIND=lambda k,p='ListItem':f'String.IsEqual({p}.Property(kind),{k})'
+def hit(on,cond=''):
+    c1,c2=(INK,SUB) if on else (TXT,GREY)
+    more=KIND('more')
+    return [label(0,0,164,64,'font_mini_bold',TXT,'$INFO[ListItem.Property(head)]',cond),
+        rect(172,0,1032,64,TXT if on else PANEL,cond)]+[p.replace('<visible>',f'<visible>{cond} + ' if cond else '<visible>') for p in tile(184,6,88,52,'font_mini_bold',dark=BG)]+[
+        label(292,1,650,34,'font_mini_bold',c1,'$INFO[ListItem.Label]',A(cond,'!'+more,'!String.IsEmpty(ListItem.Label2)')),
+        label(292,0,650,64,'font_mini_bold',c1,'$INFO[ListItem.Label]',A(cond,'!'+more,'String.IsEmpty(ListItem.Label2)')),
+        label(292,0,880,64,'font13',c1,'$INFO[ListItem.Label]',A(cond,more)),
+        label(292,32,650,28,'font12',c2,'$INFO[ListItem.Label2]',cond),
+        # in a group of its own: Kodi shortens labels of one group whose boxes touch
+        '<control type="group">\n'+label(940,1,248,34,'font12',c1,'$INFO[ListItem.Property(when)]',cond,'right')+'\n'
+        +label(940,32,248,28,'font12',BARD if on else BAR,'Reminder set',A(cond,P('reminder')),'right')+'\n</control>']
+def recent(on,cond=''): return [rect(0,0,800,64,TXT if on else PANEL,cond),label(24,0,752,64,'font13',INK if on else TXT,'$INFO[ListItem.Label]',cond)]
+live=[lst(703,652,232,1212,720,1212,72,hit(False),both(hit,703),f'<onleft>1017</onleft>\n  <visible allowhiddenfocus="true">{A(STATE("found"),LIVE)}</visible>'),
+ label(660,232,900,40,'font_midi_bold',TXT,'Recent searches',A(IDLE,LIVE,RECENT)),
+ f'<control type="textbox">\n  {box(660,236,1100,200)}\n  <font>font13</font><textcolor>{GREY}</textcolor>\n  <label>Finds channels, and programmes on now, coming up and on catch-up.[CR][CR]Part of a name is enough: type a few letters, then choose Search.</label>{vis(A(IDLE,LIVE,"!"+RECENT[1:] if RECENT[0]!="!" else RECENT[1:]))}\n</control>',
+ lst(710,660,288,800,720,800,72,recent(False),both(recent,710),f'<onleft>1005</onleft>\n  <visible allowhiddenfocus="true">{A(IDLE,LIVE,RECENT)}</visible>')]
+def hit_hint(ok,*kinds): return label(56,1016,1808,36,'font12',GREY,hint([('OK',ok)]+([] if kinds==('more',) else [('Right','More')])+[('Left','Keyboard'),('Back','New search')]),A('Control.HasFocus(703)',' | '.join(KIND(k,'Container(703).ListItem') for k in kinds)))
+hints=[hit_hint('Watch','live','now'),hit_hint('Set or remove a reminder','next'),hit_hint('Watch from the beginning','past'),hit_hint('Show them','more'),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Search again'),('Right','Remove'),('Left','Keyboard'),('Back','Close')]),'Control.HasFocus(710)')]
+FOUND+=' | Control.HasFocus(703)'; OTHER_KEYS=OTHER+' | Control.HasFocus(710)'
 se=[rect(0,0,1920,1080,BG,round=False),
  label(56,52,900,60,'font_head_bold',TXT,'Search'),
  label(1564,52,300,60,'font_head_bold',TXT,'$INFO[System.Time]','','right'),
  '<!-- what was typed -->',
  rect(56,132,1808,72,PANEL),
  label(84,132,1100,72,'font_midi_bold',TXT,f'$INFO[{W}(query)][COLOR {BAR}] |[/COLOR]',f'!String.IsEmpty({W}(query))'),
- label(84,132,1100,72,'font13',GREY,f'[COLOR {BAR}]|[/COLOR] Type a film, series or channel',f'String.IsEmpty({W}(query))'),
+ label(84,132,1100,72,'font13',GREY,f'[COLOR {BAR}]|[/COLOR] Type a film, series or channel',A(FILMS,f'String.IsEmpty({W}(query))')),
+ label(84,132,1100,72,'font13',GREY,f'[COLOR {BAR}]|[/COLOR] Type a channel or programme',A(LIVE,f'String.IsEmpty({W}(query))')),
  label(1240,132,600,72,'font13',GREY,f'$INFO[{W}(counts)]','','right'),
  '<!-- keyboard -->']+keys+[
  '<!-- nothing searched for yet -->',
- label(660,232,900,40,'font_midi_bold',TXT,'Or look around',IDLE),
- key(603,660,288,420,80,'Browse films',dict(left=1017,right=604),font='font_main_bold',v=IDLE),
- key(604,1096,288,420,80,'Browse series',dict(left=603),font='font_main_bold',v=IDLE),
- '<!-- results -->']+found+[
+ label(660,232,900,40,'font_midi_bold',TXT,'Or look around',A(IDLE,FILMS)),
+ key(603,660,288,420,80,'Browse films',dict(left=1017,right=604),font='font_main_bold',v=A(IDLE,FILMS)),
+ key(604,1096,288,420,80,'Browse series',dict(left=603),font='font_main_bold',v=A(IDLE,FILMS)),
+ '<!-- results -->']+found+live+hints+[
  rect(660,232,1204,528,PANEL,STATE('none')),
  label(700,370,1124,60,'font_head_bold',TXT,'Nothing found',STATE('none'),'center'),
  f'<control type="textbox">\n  {box(800,440,924,90)}\n  <font>font13</font><textcolor>{GREY}</textcolor><align>center</align>\n  <label>$INFO[{W}(message)]</label>{vis(STATE("none"))}\n</control>',
  key(601,760,560,620,64,f'Show results for $INFO[{W}(shorter)]',dict(left=1017,right=602),TRACK,'font_main_bold',SHORT),
  key(602,1400,560,300,64,'New search',dict(left=601),TRACK,'font_main_bold',STATE('none')).replace('<onleft>601</onleft>',f'<onleft condition="{SHORT}">601</onleft><onleft condition="{NOSHORT}">1017</onleft>'),
- label(56,1016,1808,36,'font12',GREY,hint([('OK','Type'),('Down','Search'),('Back','Delete the last one, or close')]),A('!Control.HasFocus(1040)',f'![{FOUND}]',f'![{OTHER}]',f'String.IsEmpty({W}(state))')),
- label(56,1016,1808,36,'font12',GREY,hint([('OK','Type'),('Right','Results'),('Back','New search')]),A('!Control.HasFocus(1040)',f'![{FOUND}]',f'![{OTHER}]',f'!String.IsEmpty({W}(state))')),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Type'),('Down','Search'),('Back','Delete the last one, or close')]),A('!Control.HasFocus(1040)',f'![{FOUND}]',f'![{OTHER_KEYS}]',f'String.IsEmpty({W}(state))')),
+ label(56,1016,1808,36,'font12',GREY,hint([('OK','Type'),('Right','Results'),('Back','New search')]),A('!Control.HasFocus(1040)',f'![{FOUND}]',f'![{OTHER_KEYS}]',f'!String.IsEmpty({W}(state))')),
  label(56,1016,1808,36,'font12',GREY,hint([('OK','Search'),('Up','Keyboard'),('Back','Delete the last one, or close')]),A('Control.HasFocus(1040)',f'String.IsEmpty({W}(state))')),
  label(56,1016,1808,36,'font12',GREY,hint([('OK','Search'),('Right','Results'),('Back','New search')]),A('Control.HasFocus(1040)',f'!String.IsEmpty({W}(state))')),
  label(56,1016,1808,36,'font12',GREY,hint([('OK','Watch'),('Left','Keyboard'),('Back','New search')]),'Control.HasFocus(700) | Control.HasFocus(702)'),

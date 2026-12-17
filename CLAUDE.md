@@ -36,10 +36,12 @@ Rules (set by the owner):
 - Kodi 21 crashes when a folder of an add-on is left while its script is ending. After
   closing a window over our menu, wait for `Container.IsUpdating` to clear before
   leaving or opening anything else (`living.leave_menu`).
-- The search page (`searchpage.py`, titles in `titles.py`) opens over TV mode from Films, Series
-  and Search, or with `RunPlugin(plugin://plugin.video.xtreamteam/?action=search_page)`.
+- The search pages open over TV mode: `searchpage.py` (titles in `titles.py`) from Films and Series,
+  and `livesearch.py`, made from it, for channels and programmes from Search, or with `RunPlugin(plugin://plugin.video.xtreamteam/?action=search_page)`.
   Its keyboard has a key for every letter. A phone's keypad was tried and rejected: it takes
   fewer presses, but one that goes missing is hard to notice. After a change to the titles
   table, raise `SCHEMA_VERSION` in `catalog.py`.
+- Programmes are searched with the `shows` table and `i_title` index that `programmes.build` adds to
+  the guide. A guide without them still works: Search says to wait for the next update.
 - A key press must never wait for work: no search, server request or redraw of a list on a
   press. Do those on OK, on a thread.

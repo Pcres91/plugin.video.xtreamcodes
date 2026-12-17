@@ -32,7 +32,13 @@
       <left>84</left><top>132</top><width>1100</width><height>72</height>
       <font>font13</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
       <label>[COLOR FFFF8466]|[/COLOR] Type a film, series or channel</label>
-      <visible>String.IsEmpty(Window.Property(query))</visible>
+      <visible>String.IsEmpty(Window.Property(mode)) + String.IsEmpty(Window.Property(query))</visible>
+    </control>
+    <control type="label">
+      <left>84</left><top>132</top><width>1100</width><height>72</height>
+      <font>font13</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+      <label>[COLOR FFFF8466]|[/COLOR] Type a channel or programme</label>
+      <visible>String.IsEqual(Window.Property(mode),live) + String.IsEmpty(Window.Property(query))</visible>
     </control>
     <control type="label">
       <left>1240</left><top>132</top><width>600</width><height>72</height>
@@ -92,7 +98,7 @@
       <texturenofocus border="8" colordiffuse="FF263A39">round.png</texturenofocus>
       <textoffsetx>0</textoffsetx>
       <label>f</label>
-      <onleft>1004</onleft><onright condition="String.IsEmpty(Window.Property(state))">603</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1040</onup><ondown>1011</ondown>
+      <onleft>1004</onleft><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))">603</onright><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))">710</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEqual(Window.Property(mode),live)">703</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1040</onup><ondown>1011</ondown>
     </control>
     <control type="button" id="1006">
       <left>56</left><top>308</top><width>85</width><height>70</height>
@@ -146,7 +152,7 @@
       <texturenofocus border="8" colordiffuse="FF263A39">round.png</texturenofocus>
       <textoffsetx>0</textoffsetx>
       <label>l</label>
-      <onleft>1010</onleft><onright condition="String.IsEmpty(Window.Property(state))">603</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1005</onup><ondown>1017</ondown>
+      <onleft>1010</onleft><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))">603</onright><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))">710</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEqual(Window.Property(mode),live)">703</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1005</onup><ondown>1017</ondown>
     </control>
     <control type="button" id="1012">
       <left>56</left><top>384</top><width>85</width><height>70</height>
@@ -200,7 +206,7 @@
       <texturenofocus border="8" colordiffuse="FF263A39">round.png</texturenofocus>
       <textoffsetx>0</textoffsetx>
       <label>r</label>
-      <onleft>1016</onleft><onright condition="String.IsEmpty(Window.Property(state))">603</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1011</onup><ondown>1023</ondown>
+      <onleft>1016</onleft><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))">603</onright><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))">710</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEqual(Window.Property(mode),live)">703</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1011</onup><ondown>1023</ondown>
     </control>
     <control type="button" id="1018">
       <left>56</left><top>460</top><width>85</width><height>70</height>
@@ -254,7 +260,7 @@
       <texturenofocus border="8" colordiffuse="FF263A39">round.png</texturenofocus>
       <textoffsetx>0</textoffsetx>
       <label>x</label>
-      <onleft>1022</onleft><onright condition="String.IsEmpty(Window.Property(state))">603</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1017</onup><ondown>1029</ondown>
+      <onleft>1022</onleft><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))">603</onright><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))">710</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEqual(Window.Property(mode),live)">703</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1017</onup><ondown>1029</ondown>
     </control>
     <control type="button" id="1024">
       <left>56</left><top>536</top><width>85</width><height>70</height>
@@ -308,7 +314,7 @@
       <texturenofocus border="8" colordiffuse="FF263A39">round.png</texturenofocus>
       <textoffsetx>0</textoffsetx>
       <label>$NUMBER[3]</label>
-      <onleft>1028</onleft><onright condition="String.IsEmpty(Window.Property(state))">603</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1023</onup><ondown>1035</ondown>
+      <onleft>1028</onleft><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))">603</onright><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))">710</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEqual(Window.Property(mode),live)">703</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1023</onup><ondown>1035</ondown>
     </control>
     <control type="button" id="1030">
       <left>56</left><top>612</top><width>85</width><height>70</height>
@@ -362,7 +368,7 @@
       <texturenofocus border="8" colordiffuse="FF263A39">round.png</texturenofocus>
       <textoffsetx>0</textoffsetx>
       <label>$NUMBER[9]</label>
-      <onleft>1034</onleft><onright condition="String.IsEmpty(Window.Property(state))">603</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1029</onup><ondown>1038</ondown>
+      <onleft>1034</onleft><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))">603</onright><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))">710</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEqual(Window.Property(mode),live)">703</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1029</onup><ondown>1038</ondown>
     </control>
     <control type="button" id="1036">
       <left>56</left><top>688</top><width>176</width><height>70</height>
@@ -389,7 +395,7 @@
       <texturenofocus border="8" colordiffuse="FF263A39">round.png</texturenofocus>
       <textoffsetx>0</textoffsetx>
       <label>Clear</label>
-      <onleft>1037</onleft><onright condition="String.IsEmpty(Window.Property(state))">603</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1034</onup><ondown>1040</ondown>
+      <onleft>1037</onleft><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))">603</onright><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))">710</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEqual(Window.Property(mode),live)">703</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright><onup>1034</onup><ondown>1040</ondown>
     </control>
     <control type="button" id="1040">
       <left>56</left><top>764</top><width>540</width><height>80</height>
@@ -398,14 +404,14 @@
       <texturenofocus border="8" colordiffuse="FF466059">round.png</texturenofocus>
       <textoffsetx>0</textoffsetx>
       <label>Search</label>
-      <onup>1037</onup><ondown>1000</ondown><onright condition="String.IsEmpty(Window.Property(state))">603</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright>
+      <onup>1037</onup><ondown>1000</ondown><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))">603</onright><onright condition="String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))">710</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEqual(Window.Property(mode),live)">703</onright><onright condition="String.IsEqual(Window.Property(state),found) + !String.IsEmpty(Window.Property(films))">700</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + !String.IsEmpty(Window.Property(series))">701</onright><onright condition="String.IsEqual(Window.Property(state),found) + String.IsEmpty(Window.Property(films)) + String.IsEmpty(Window.Property(series)) + !String.IsEmpty(Window.Property(channels))">702</onright><onright condition="String.IsEqual(Window.Property(state),none) + !String.IsEmpty(Window.Property(shorter))">601</onright><onright condition="String.IsEqual(Window.Property(state),none) + String.IsEmpty(Window.Property(shorter))">602</onright>
     </control>
     <!-- nothing searched for yet -->
     <control type="label">
       <left>660</left><top>232</top><width>900</width><height>40</height>
       <font>font_midi_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
       <label>Or look around</label>
-      <visible>String.IsEmpty(Window.Property(state))</visible>
+      <visible>String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))</visible>
     </control>
     <control type="button" id="603">
       <left>660</left><top>288</top><width>420</width><height>80</height>
@@ -415,7 +421,7 @@
       <textoffsetx>0</textoffsetx>
       <label>Browse films</label>
       <onleft>1017</onleft><onright>604</onright>
-      <visible allowhiddenfocus="true">String.IsEmpty(Window.Property(state))</visible>
+      <visible allowhiddenfocus="true">String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))</visible>
     </control>
     <control type="button" id="604">
       <left>1096</left><top>288</top><width>420</width><height>80</height>
@@ -425,7 +431,7 @@
       <textoffsetx>0</textoffsetx>
       <label>Browse series</label>
       <onleft>603</onleft>
-      <visible allowhiddenfocus="true">String.IsEmpty(Window.Property(state))</visible>
+      <visible allowhiddenfocus="true">String.IsEmpty(Window.Property(state)) + String.IsEmpty(Window.Property(mode))</visible>
     </control>
     <!-- results -->
     <control type="group">
@@ -682,6 +688,310 @@
         </focusedlayout>
       </control>
     </control>
+    <control type="list" id="703">
+      <left>652</left><top>232</top><width>1212</width><height>720</height>
+      <onleft>1017</onleft>
+      <visible allowhiddenfocus="true">String.IsEqual(Window.Property(state),found) + String.IsEqual(Window.Property(mode),live)</visible>
+      <scrolltime>120</scrolltime>
+      <orientation>vertical</orientation>
+      <itemlayout height="72" width="1212">
+        <control type="label">
+          <left>0</left><top>0</top><width>164</width><height>64</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Property(head)]</label>
+        </control>
+        <control type="image">
+          <left>172</left><top>0</top><width>1032</width><height>64</height>
+          <texture border="8" colordiffuse="FF263A39">round.png</texture>
+        </control>
+        <control type="image">
+          <left>184</left><top>6</top><width>88</width><height>52</height>
+          <texture border="8" colordiffuse="$INFO[ListItem.Property(tile)]">round.png</texture>
+          <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+        </control>
+        <control type="label">
+          <left>184</left><top>6</top><width>88</width><height>52</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Property(initials)]</label>
+          <visible>!String.IsEmpty(ListItem.Property(initials))</visible>
+        </control>
+        <control type="image">
+          <left>184</left><top>6</top><width>88</width><height>52</height>
+          <texture border="8" colordiffuse="FF1B2A2A">round.png</texture>
+          <visible>!String.IsEmpty(ListItem.Property(logo))</visible>
+        </control>
+        <control type="image">
+          <left>192</left><top>12</top><width>72</width><height>40</height>
+          <aspectratio>keep</aspectratio>
+          <texture background="true" fallback="DefaultAddonPVRClient.png">$INFO[ListItem.Property(logo)]</texture>
+          <visible>!String.IsEmpty(ListItem.Property(logo))</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>1</top><width>650</width><height>34</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!String.IsEqual(ListItem.Property(kind),more) + !String.IsEmpty(ListItem.Label2)</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>0</top><width>650</width><height>64</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!String.IsEqual(ListItem.Property(kind),more) + String.IsEmpty(ListItem.Label2)</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>0</top><width>880</width><height>64</height>
+          <font>font13</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>String.IsEqual(ListItem.Property(kind),more)</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>32</top><width>650</width><height>28</height>
+          <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+        <control type="group">
+        <control type="label">
+          <left>940</left><top>1</top><width>248</width><height>34</height>
+          <font>font12</font><textcolor>FFF3F5F0</textcolor><align>right</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Property(when)]</label>
+        </control>
+        <control type="label">
+          <left>940</left><top>32</top><width>248</width><height>28</height>
+          <font>font12</font><textcolor>FFFF8466</textcolor><align>right</align><aligny>center</aligny>
+          <label>Reminder set</label>
+          <visible>!String.IsEmpty(ListItem.Property(reminder))</visible>
+        </control>
+        </control>
+      </itemlayout>
+      <focusedlayout height="72" width="1212">
+        <control type="label">
+          <left>0</left><top>0</top><width>164</width><height>64</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Property(head)]</label>
+          <visible>Control.HasFocus(703)</visible>
+        </control>
+        <control type="image">
+          <left>172</left><top>0</top><width>1032</width><height>64</height>
+          <texture border="8" colordiffuse="FFF3F5F0">round.png</texture>
+          <visible>Control.HasFocus(703)</visible>
+        </control>
+        <control type="image">
+          <left>184</left><top>6</top><width>88</width><height>52</height>
+          <texture border="8" colordiffuse="$INFO[ListItem.Property(tile)]">round.png</texture>
+          <visible>Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(tile))</visible>
+        </control>
+        <control type="label">
+          <left>184</left><top>6</top><width>88</width><height>52</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Property(initials)]</label>
+          <visible>Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(initials))</visible>
+        </control>
+        <control type="image">
+          <left>184</left><top>6</top><width>88</width><height>52</height>
+          <texture border="8" colordiffuse="FF1B2A2A">round.png</texture>
+          <visible>Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(logo))</visible>
+        </control>
+        <control type="image">
+          <left>192</left><top>12</top><width>72</width><height>40</height>
+          <aspectratio>keep</aspectratio>
+          <texture background="true" fallback="DefaultAddonPVRClient.png">$INFO[ListItem.Property(logo)]</texture>
+          <visible>Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(logo))</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>1</top><width>650</width><height>34</height>
+          <font>font_mini_bold</font><textcolor>FF16211F</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>Control.HasFocus(703) + !String.IsEqual(ListItem.Property(kind),more) + !String.IsEmpty(ListItem.Label2)</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>0</top><width>650</width><height>64</height>
+          <font>font_mini_bold</font><textcolor>FF16211F</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>Control.HasFocus(703) + !String.IsEqual(ListItem.Property(kind),more) + String.IsEmpty(ListItem.Label2)</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>0</top><width>880</width><height>64</height>
+          <font>font13</font><textcolor>FF16211F</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>Control.HasFocus(703) + String.IsEqual(ListItem.Property(kind),more)</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>32</top><width>650</width><height>28</height>
+          <font>font12</font><textcolor>FF42524D</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label2]</label>
+          <visible>Control.HasFocus(703)</visible>
+        </control>
+        <control type="group">
+        <control type="label">
+          <left>940</left><top>1</top><width>248</width><height>34</height>
+          <font>font12</font><textcolor>FF16211F</textcolor><align>right</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Property(when)]</label>
+          <visible>Control.HasFocus(703)</visible>
+        </control>
+        <control type="label">
+          <left>940</left><top>32</top><width>248</width><height>28</height>
+          <font>font12</font><textcolor>FFC9482B</textcolor><align>right</align><aligny>center</aligny>
+          <label>Reminder set</label>
+          <visible>Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(reminder))</visible>
+        </control>
+        </control>
+        <control type="label">
+          <left>0</left><top>0</top><width>164</width><height>64</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Property(head)]</label>
+          <visible>!Control.HasFocus(703)</visible>
+        </control>
+        <control type="image">
+          <left>172</left><top>0</top><width>1032</width><height>64</height>
+          <texture border="8" colordiffuse="FF263A39">round.png</texture>
+          <visible>!Control.HasFocus(703)</visible>
+        </control>
+        <control type="image">
+          <left>184</left><top>6</top><width>88</width><height>52</height>
+          <texture border="8" colordiffuse="$INFO[ListItem.Property(tile)]">round.png</texture>
+          <visible>!Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(tile))</visible>
+        </control>
+        <control type="label">
+          <left>184</left><top>6</top><width>88</width><height>52</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><align>center</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Property(initials)]</label>
+          <visible>!Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(initials))</visible>
+        </control>
+        <control type="image">
+          <left>184</left><top>6</top><width>88</width><height>52</height>
+          <texture border="8" colordiffuse="FF1B2A2A">round.png</texture>
+          <visible>!Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(logo))</visible>
+        </control>
+        <control type="image">
+          <left>192</left><top>12</top><width>72</width><height>40</height>
+          <aspectratio>keep</aspectratio>
+          <texture background="true" fallback="DefaultAddonPVRClient.png">$INFO[ListItem.Property(logo)]</texture>
+          <visible>!Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(logo))</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>1</top><width>650</width><height>34</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!Control.HasFocus(703) + !String.IsEqual(ListItem.Property(kind),more) + !String.IsEmpty(ListItem.Label2)</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>0</top><width>650</width><height>64</height>
+          <font>font_mini_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!Control.HasFocus(703) + !String.IsEqual(ListItem.Property(kind),more) + String.IsEmpty(ListItem.Label2)</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>0</top><width>880</width><height>64</height>
+          <font>font13</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!Control.HasFocus(703) + String.IsEqual(ListItem.Property(kind),more)</visible>
+        </control>
+        <control type="label">
+          <left>292</left><top>32</top><width>650</width><height>28</height>
+          <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label2]</label>
+          <visible>!Control.HasFocus(703)</visible>
+        </control>
+        <control type="group">
+        <control type="label">
+          <left>940</left><top>1</top><width>248</width><height>34</height>
+          <font>font12</font><textcolor>FFF3F5F0</textcolor><align>right</align><aligny>center</aligny>
+          <label>$INFO[ListItem.Property(when)]</label>
+          <visible>!Control.HasFocus(703)</visible>
+        </control>
+        <control type="label">
+          <left>940</left><top>32</top><width>248</width><height>28</height>
+          <font>font12</font><textcolor>FFFF8466</textcolor><align>right</align><aligny>center</aligny>
+          <label>Reminder set</label>
+          <visible>!Control.HasFocus(703) + !String.IsEmpty(ListItem.Property(reminder))</visible>
+        </control>
+        </control>
+      </focusedlayout>
+    </control>
+    <control type="label">
+      <left>660</left><top>232</top><width>900</width><height>40</height>
+      <font>font_midi_bold</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+      <label>Recent searches</label>
+      <visible>String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))</visible>
+    </control>
+    <control type="textbox">
+      <left>660</left><top>236</top><width>1100</width><height>200</height>
+      <font>font13</font><textcolor>FFB4C4BF</textcolor>
+      <label>Finds channels, and programmes on now, coming up and on catch-up.[CR][CR]Part of a name is enough: type a few letters, then choose Search.</label>
+      <visible>String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + String.IsEmpty(Window.Property(recent))</visible>
+    </control>
+    <control type="list" id="710">
+      <left>660</left><top>288</top><width>800</width><height>720</height>
+      <onleft>1005</onleft>
+      <visible allowhiddenfocus="true">String.IsEmpty(Window.Property(state)) + String.IsEqual(Window.Property(mode),live) + !String.IsEmpty(Window.Property(recent))</visible>
+      <scrolltime>120</scrolltime>
+      <orientation>vertical</orientation>
+      <itemlayout height="72" width="800">
+        <control type="image">
+          <left>0</left><top>0</top><width>800</width><height>64</height>
+          <texture border="8" colordiffuse="FF263A39">round.png</texture>
+        </control>
+        <control type="label">
+          <left>24</left><top>0</top><width>752</width><height>64</height>
+          <font>font13</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout height="72" width="800">
+        <control type="image">
+          <left>0</left><top>0</top><width>800</width><height>64</height>
+          <texture border="8" colordiffuse="FFF3F5F0">round.png</texture>
+          <visible>Control.HasFocus(710)</visible>
+        </control>
+        <control type="label">
+          <left>24</left><top>0</top><width>752</width><height>64</height>
+          <font>font13</font><textcolor>FF16211F</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>Control.HasFocus(710)</visible>
+        </control>
+        <control type="image">
+          <left>0</left><top>0</top><width>800</width><height>64</height>
+          <texture border="8" colordiffuse="FF263A39">round.png</texture>
+          <visible>!Control.HasFocus(710)</visible>
+        </control>
+        <control type="label">
+          <left>24</left><top>0</top><width>752</width><height>64</height>
+          <font>font13</font><textcolor>FFF3F5F0</textcolor><aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!Control.HasFocus(710)</visible>
+        </control>
+      </focusedlayout>
+    </control>
+    <control type="label">
+      <left>56</left><top>1016</top><width>1808</width><height>36</height>
+      <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+      <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Watch    [COLOR FFF3F5F0][B]Right[/B][/COLOR]  More    [COLOR FFF3F5F0][B]Left[/B][/COLOR]  Keyboard    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  New search</label>
+      <visible>Control.HasFocus(703) + [String.IsEqual(Container(703).ListItem.Property(kind),live) | String.IsEqual(Container(703).ListItem.Property(kind),now)]</visible>
+    </control>
+    <control type="label">
+      <left>56</left><top>1016</top><width>1808</width><height>36</height>
+      <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+      <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Set or remove a reminder    [COLOR FFF3F5F0][B]Right[/B][/COLOR]  More    [COLOR FFF3F5F0][B]Left[/B][/COLOR]  Keyboard    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  New search</label>
+      <visible>Control.HasFocus(703) + String.IsEqual(Container(703).ListItem.Property(kind),next)</visible>
+    </control>
+    <control type="label">
+      <left>56</left><top>1016</top><width>1808</width><height>36</height>
+      <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+      <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Watch from the beginning    [COLOR FFF3F5F0][B]Right[/B][/COLOR]  More    [COLOR FFF3F5F0][B]Left[/B][/COLOR]  Keyboard    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  New search</label>
+      <visible>Control.HasFocus(703) + String.IsEqual(Container(703).ListItem.Property(kind),past)</visible>
+    </control>
+    <control type="label">
+      <left>56</left><top>1016</top><width>1808</width><height>36</height>
+      <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+      <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Show them    [COLOR FFF3F5F0][B]Left[/B][/COLOR]  Keyboard    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  New search</label>
+      <visible>Control.HasFocus(703) + String.IsEqual(Container(703).ListItem.Property(kind),more)</visible>
+    </control>
+    <control type="label">
+      <left>56</left><top>1016</top><width>1808</width><height>36</height>
+      <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
+      <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Search again    [COLOR FFF3F5F0][B]Right[/B][/COLOR]  Remove    [COLOR FFF3F5F0][B]Left[/B][/COLOR]  Keyboard    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  Close</label>
+      <visible>Control.HasFocus(710)</visible>
+    </control>
     <control type="image">
       <left>660</left><top>232</top><width>1204</width><height>528</height>
       <texture border="8" colordiffuse="FF263A39">round.png</texture>
@@ -723,13 +1033,13 @@
       <left>56</left><top>1016</top><width>1808</width><height>36</height>
       <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
       <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Type    [COLOR FFF3F5F0][B]Down[/B][/COLOR]  Search    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  Delete the last one, or close</label>
-      <visible>!Control.HasFocus(1040) + [![Control.HasFocus(700) | Control.HasFocus(701) | Control.HasFocus(702)]] + [![Control.HasFocus(601) | Control.HasFocus(602) | Control.HasFocus(603) | Control.HasFocus(604)]] + String.IsEmpty(Window.Property(state))</visible>
+      <visible>!Control.HasFocus(1040) + [![Control.HasFocus(700) | Control.HasFocus(701) | Control.HasFocus(702) | Control.HasFocus(703)]] + [![Control.HasFocus(601) | Control.HasFocus(602) | Control.HasFocus(603) | Control.HasFocus(604) | Control.HasFocus(710)]] + String.IsEmpty(Window.Property(state))</visible>
     </control>
     <control type="label">
       <left>56</left><top>1016</top><width>1808</width><height>36</height>
       <font>font12</font><textcolor>FFB4C4BF</textcolor><aligny>center</aligny>
       <label>[COLOR FFF3F5F0][B]OK[/B][/COLOR]  Type    [COLOR FFF3F5F0][B]Right[/B][/COLOR]  Results    [COLOR FFF3F5F0][B]Back[/B][/COLOR]  New search</label>
-      <visible>!Control.HasFocus(1040) + [![Control.HasFocus(700) | Control.HasFocus(701) | Control.HasFocus(702)]] + [![Control.HasFocus(601) | Control.HasFocus(602) | Control.HasFocus(603) | Control.HasFocus(604)]] + !String.IsEmpty(Window.Property(state))</visible>
+      <visible>!Control.HasFocus(1040) + [![Control.HasFocus(700) | Control.HasFocus(701) | Control.HasFocus(702) | Control.HasFocus(703)]] + [![Control.HasFocus(601) | Control.HasFocus(602) | Control.HasFocus(603) | Control.HasFocus(604) | Control.HasFocus(710)]] + !String.IsEmpty(Window.Property(state))</visible>
     </control>
     <control type="label">
       <left>56</left><top>1016</top><width>1808</width><height>36</height>

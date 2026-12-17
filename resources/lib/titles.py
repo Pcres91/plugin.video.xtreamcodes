@@ -13,6 +13,7 @@ from .catalog import TABLES, search_term
 SCHEMA = ('CREATE TABLE titles(kind TEXT, id TEXT, title TEXT, year TEXT, key TEXT, '
           'short TEXT, squash TEXT, same TEXT)')
 
+VERSION_FILE = 'versions.json'      # {channel: stream id} of the versions chosen
 SQUASH_MIN = 4      # letters typed before 'spiderman' also finds 'Spider-Man'
 
 _END_YEAR = re.compile(r'^(.*\S)\s*(?:-\s*((?:19|20)\d\d)|[(\[]((?:19|20)\d\d)[)\]])\s*$')
@@ -46,10 +47,28 @@ def normal(text):
     return re.sub(r'[^a-z0-9]+', ' ', s).strip()
 
 
+def without_article(key):
+    return _ARTICLE.sub('', key)
+
+
+def squashed(q):
+    """GLOB for what was typed as one word: 'spiderman'. '-' matches nothing."""
+    joined = q.replace(' ', '')
+    return joined + '*' if len(joined) >= SQUASH_MIN else '-'
+
+
+def version(key, rows, chosen):
+    """Which of a channel's versions to use: the one chosen before, else the first one
+    without a quality tag (HD, SD, UHD...) in its name, else the first. `chosen` is what
+    VERSION_FILE holds."""
+    return (next((r for r in rows if r['stream_id'] == chosen.get(key)), None)
+            or next((r for r in rows if not QUALITY.search(r['name'])), rows[0]))
+
+
 def _row(kind, item_id, name):
     title, year = (search_term(name), '') if kind == 'live' else clean(name)
     key = normal(title)
-    short = _ARTICLE.sub('', key)
+    short = without_article(key)
     if kind == 'live':
         same = version_key(name)
     elif kind == 'vod' and key and year:
@@ -79,8 +98,7 @@ def find(catalog, kind, typed, limit=20):
     q = normal(typed)
     if not q:
         return [], 0
-    joined = q.replace(' ', '')
-    squash = joined + '*' if len(joined) >= SQUASH_MIN else '-'      # '-' matches nothing
+    squash = squashed(q)
     hidden, ids = catalog._hidden_sql(kind)
     newest = 'MAX(CAST(x.added AS INTEGER))' if kind == 'vod' else 'MIN(x.pos)'
     rows = catalog._q(

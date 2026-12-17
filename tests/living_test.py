@@ -71,7 +71,7 @@ def labels(ctl):
 
 
 check('menu: sections first, then groups: %s' % labels(g),
-      labels(g) == ['Films', 'Series', 'Search', 'Settings', 'Find a channel',
+      labels(g) == ['Films', 'Series', 'Search', 'Settings',
                     'Favourites', 'Recent', 'News', 'Sport', 'All groups'])
 check('opens on the first group, one row per channel: %s' % labels(c),
       w.cat_id == '1' and labels(c) == ['News One', 'Movie Box', 'News One +1'])
@@ -85,10 +85,10 @@ def press(gid, win=w):
 
 
 for shown in ('false', 'true'):
-    xbmcgui.Dialog.ANSWERS[:] = [2]      # 'Hide' or 'Show Films, Series and Search'
+    xbmcgui.Dialog.ANSWERS[:] = [2]      # 'Hide' or 'Show Films and Series'
     press('#settings')
-    first = ['Settings', 'Find a channel'] if shown == 'false' else ['Films', 'Series', 'Search', 'Settings']
-    check('Films, Series and Search go and come back together: %s' % labels(g)[:4],
+    first = ['Search', 'Settings', 'Favourites'] if shown == 'false' else ['Films', 'Series', 'Search', 'Settings']
+    check('Films and Series go and come back together, Search stays: %s' % labels(g)[:4],
           S['show_films'] == shown and labels(g)[:len(first)] == first
           and w.groups[g.sel]['id'] == '#settings' and g.items[0].getProperty('section') == '1')
 
@@ -108,7 +108,7 @@ check('OK on a group shows it', labels(c) == ['Sport HD', 'Kids'] and w._focus =
 asked, stopped = [], []
 real_open, real_stop = searchpage.open_search, living.playback.stop_playback
 living.playback.stop_playback = lambda reason='': stopped.append(reason)
-for section, kind in (('#films', 'vod'), ('#series', 'series'), ('#search', 'vod')):
+for section, kind in (('#films', 'vod'), ('#series', 'series'), ('#search', 'live')):
     searchpage.open_search = lambda kind='vod': asked.append(kind)
     press(section)
     check('%s opens the search page, and the channel plays on' % section,
@@ -126,11 +126,9 @@ check('empty favourites say how to add one', 'Press Right' in w._props['empty'] 
 w.onClick(200); w.onClick(401); w.onClick(402)      # nothing there: must not fail
 w._page(1)
 
-xbmcgui.Dialog.ANSWERS[:] = ['movie']
-press('#find')
-check('find a channel: %s' % labels(c), labels(c) == ['Movie Box'] and w._props['header'] == 'Matches for "movie"')
-xbmcgui.Dialog.ANSWERS[:] = ['zzz']
-press('#find')
+w.load_channels(living.FIND + 'movie')
+check('a channel in all groups: %s' % labels(c), labels(c) == ['Movie Box'] and w._props['header'] == 'Matches for "movie"')
+w.load_channels(living.FIND + 'zzz')
 check('nothing found says so', w._props['empty'] == 'No channel matches.')
 typed = []
 for n in (59, 60, 67, 142, 149):

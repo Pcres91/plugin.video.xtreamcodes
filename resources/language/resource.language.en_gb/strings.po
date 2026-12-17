@@ -470,11 +470,11 @@ msgid "Living room skin: HD, SD and other copies of a channel in the same group 
 msgstr ""
 
 msgctxt "#30184"
-msgid "Show Films, Series and Search"
+msgid "Show Films and Series"
 msgstr ""
 
 msgctxt "#30185"
-msgid "Puts Films, Series and Search in the menu. When off, NeoTV only shows live TV, the guide and catch-up."
+msgid "Puts Films and Series in the menu, and in the original menu also Discover and their search. When off, NeoTV only shows live TV, the guide and catch-up."
 msgstr ""
 
 msgctxt "#30186"

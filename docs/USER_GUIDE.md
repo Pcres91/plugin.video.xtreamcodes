@@ -69,7 +69,8 @@ channels and starts playing the last one you watched.
 ## 3. The main menu
 
 Movies, Series, Discover, Search, Continue watching and In-progress shows are hidden until you
-turn on **Show Films, Series and Search** in the settings.
+turn on **Show Films and Series** in the settings. (The living room look's own Search, for live TV,
+is always in its menu.)
 
 | Entry | What it does |
 |---|---|
@@ -257,6 +258,14 @@ air now, By genre, By decade. Set **TMDb language** (for example `en-US` or
 `fr-CA`) for titles and descriptions in your language.
 
 ## 10. Search
+
+In the living room look, **Search** in the menu finds channels, and programmes on now, coming up
+and on catch-up, while the channel plays on. Type part of a name, then choose **Search**. OK on a result watches
+it, or sets a reminder if it is not on yet. Right has more: watch from the beginning, another
+channel showing it, or the guide at that time. Channels from the groups in your menu come first,
+then others from the same countries. Recent searches are listed beside the keyboard.
+
+In the original menu:
 
 - **Search** looks through channels, movies and series. Earlier searches are
   kept. Remove one, or clear the history, from the context menu.

@@ -20,15 +20,13 @@ import xbmcgui
 
 from . import common, customize, groups, logocheck, playback, reminders, theme
 from .catalog import FIND, RECENT, Catalog, live_rows, search_term
-from .titles import QUALITY, version_key
+from .programmes import MENU_DEFAULT, MENU_FILE     # ids of the groups the viewer put in the menu
+from .titles import QUALITY, VERSION_FILE, version_key
 from .tvwindow import (ACTION_CH_DOWN, ACTION_CH_UP, ACTION_CLOSE, ACTION_CONTEXT, ACTION_PAGE_DOWN,
                        ACTION_PAGE_UP, CHANNELS, DOWN, GROUPS, UP, TVWindow)
 
 BROWSE, FAV_BUTTON, MORE_BUTTON, SCHEDULE = 110, 401, 402, 500
 ACTION_LEFT, ACTION_RIGHT = 1, 2
-MENU_FILE = 'menu_groups.json'      # ids of the groups the viewer put in the menu
-VERSION_FILE = 'versions.json'      # {channel: stream id} of the versions chosen
-MENU_DEFAULT = 4                    # groups shown until the viewer has chosen
 BAR_WIDTH = 620
 PLACE = 'xtreamteam.place'          # property on Home: the group to come back to
 BACKGROUND = 'xtreamteam.background'     # property on Home: a colour
@@ -39,14 +37,15 @@ TILES = (('FFE9EEE6', 'FF1F4E5F'), ('FF1F4E5F', 'FFFFFFFF'), ('FF7A2E3A', 'FFFFF
          ('FFE8C66A', 'FF2A2410'), ('FF3B3558', 'FFFFFFFF'), ('FF2F6B45', 'FFFFFFFF'))
 SECTIONS = (('#films', 'Films'), ('#series', 'Series'),
             ('#search', 'Search'), ('#settings', 'Settings'))
-SEARCHES = {'#films': 'vod', '#series': 'series', '#search': 'vod'}     # whose results come first
-OWN = (('#find', 'Find a channel'), ('fav', 'Favourites'), (RECENT, 'Recent'))
+SEARCHES = {'#films': 'vod', '#series': 'series', '#search': 'live'}    # what the search page is for
+FILMS = ('#films', '#series')
+OWN = (('fav', 'Favourites'), (RECENT, 'Recent'))
 
 
 def sections():
-    """The top of the menu. Films, Series and Search are shown only if the viewer wants them."""
+    """The top of the menu. Films and Series are shown only if the viewer wants them."""
     shown = common.setting_bool('show_films')
-    return [s for s in SECTIONS if shown or s[0] not in SEARCHES]
+    return [s for s in SECTIONS if shown or s[0] not in FILMS]
 
 
 def solid():
@@ -353,13 +352,6 @@ class LivingWindow(TVWindow):
         ctl.selectItem(min(pos, len(self.browse_rows) - 1))
 
     # ---------------------------------------------------------- menu entries
-    def _find(self):
-        term = (xbmcgui.Dialog().input('Find a channel') or '').strip()
-        if term:
-            self.load_channels(FIND + term)
-            if self.rows:
-                self.setFocusId(CHANNELS)
-
     def _settings(self):
         base = 'plugin://%s/?action=' % common.ADDON_ID
         compact, merged = common.setting_bool('compact_rows'), common.setting_bool('merge_versions')
@@ -367,8 +359,8 @@ class LivingWindow(TVWindow):
             ('Show 8 larger rows' if compact else 'Show 12 smaller rows', 'compact_rows'),
             ('List every version of a channel (HD, SD...)' if merged
              else 'Show the versions of a channel (HD, SD...) as one row', 'merge_versions'),
-            ('Hide Films, Series and Search' if common.setting_bool('show_films')
-             else 'Show Films, Series and Search', 'show_films'),
+            ('Hide Films and Series' if common.setting_bool('show_films')
+             else 'Show Films and Series', 'show_films'),
             ('Menu background: %d%%' % solid(), 'background'),
             ('Sleep timer', 'RunPlugin(%ssleep_timer)' % base),
             ('Account and status', 'RunPlugin(%saccount)' % base),
@@ -616,7 +608,7 @@ class LivingWindow(TVWindow):
             if gid in SEARCHES:
                 return self._search(SEARCHES[gid])
             if gid.startswith('#'):
-                return {'#settings': self._settings, '#find': self._find, '#groups': self._browse}[gid]()
+                return {'#settings': self._settings, '#groups': self._browse}[gid]()
             self.load_channels(gid, select_id=self.playing_id)
             return self.setFocusId(CHANNELS) if self.rows else None
         if control_id == BROWSE:

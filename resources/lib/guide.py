@@ -95,6 +95,7 @@ class GuideWindow(xbmcgui.WindowXML):
         self._playing_key = None   # catch-up / restart started from here
         self.cat_id = '*'
         self.select_id = None
+        self.at = None           # open at this time instead of now
         self.rows = []
         self.offset = 0          # first channel row shown
         self.start = 0           # left edge of the time window
@@ -112,8 +113,8 @@ class GuideWindow(xbmcgui.WindowXML):
         self._tex = _tex(self._skin)
         self._drawn = 0.0        # when the grid was last rebuilt
 
-    def setup(self, cat_id, select_id=None):
-        self.cat_id, self.select_id = cat_id or '*', select_id
+    def setup(self, cat_id, select_id=None, at=None):
+        self.cat_id, self.select_id, self.at = cat_id or '*', select_id, at
 
     # ------------------------------------------------------------ setup
     def onInit(self):
@@ -127,7 +128,7 @@ class GuideWindow(xbmcgui.WindowXML):
         if not self.rows:
             self.rows = self._live_rows('*')
             self.cat_id = '*'
-        now = time.time()
+        now = self.at or time.time()
         self.start = int(now // SLOT * SLOT)
         idx = 0
         for i, r in enumerate(self.rows):
@@ -492,14 +493,14 @@ class GuideWindow(xbmcgui.WindowXML):
         xbmcgui.WindowXML.close(self)
 
 
-def open_guide(cat_id='*', select_id=None, before_show=None, win=None):
+def open_guide(cat_id='*', select_id=None, before_show=None, win=None, at=None):
     """win: reuse a GuideWindow (tests, or a caller that already made one)."""
     if win is None:
         window = GuideWindow
         if theme.name() == theme.SKIN_LIVING:
             from .livingguide import LivingGuide as window
         win = window(theme.GUIDE_XML, common.ADDON_PATH, theme.skin_dir(), '1080i')
-    win.setup(cat_id, select_id)
+    win.setup(cat_id, select_id, at)
     # Opened while a channel plays fullscreen: closing the guide returns to that
     # picture, so the channel keeps playing. Opened from the add-on's own menu
     # (or anywhere else) it is the last screen of the add-on: stop on exit.

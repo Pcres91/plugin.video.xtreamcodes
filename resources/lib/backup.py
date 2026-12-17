@@ -10,7 +10,7 @@ import xbmcvfs
 
 from . import common
 
-USER_FILES = ('favourites.json', 'hidden_groups.json', 'customize.json', 'channel_history.json',
+USER_FILES = ('favourites.json', 'hidden_groups.json', 'customize.json', 'channel_history.json', 'recent_searches.json',
               'reminders.json', 'library.json', 'continue_watching.json')
 
 

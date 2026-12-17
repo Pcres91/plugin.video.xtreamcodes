@@ -1455,7 +1455,7 @@ def search_page():
         return
     cat.close()
     from resources.lib.searchpage import open_search
-    then = open_search()
+    then = open_search('live')
     if then:
         xbmc.executebuiltin('ActivateWindow(Videos,"plugin://%s/?%s",return)' % (common.ADDON_ID, then))
 

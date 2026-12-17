@@ -253,7 +253,7 @@ check('a failed search says so', wait('none') and 'didn\'t work' in P['message']
 # ------------------------------------------------------------------ layout
 tree = ET.parse(os.path.join(ADDON, 'resources', 'skins', 'living', '1080i', theme.SEARCH_XML))
 buttons = {int(c.get('id')): c for c in tree.iter('control') if c.get('id')}
-check('every key and list is there', set(buttons) == set(range(1000, 1039)) | {1040, 601, 602, 603, 604, 700, 701, 702})
+check('every key and list is there', set(buttons) == set(range(1000, 1039)) | {1040, 601, 602, 603, 604, 700, 701, 702, 703, 710})
 check('the keys have the letters the code types', all(
     buttons[1000 + i].find('label').text == ('$NUMBER[%s]' % ch if ch.isdigit() else ch)
     for i, ch in enumerate(searchpage.LETTERS)))

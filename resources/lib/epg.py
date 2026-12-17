@@ -215,6 +215,13 @@ def build_db(xml_src, db_path, past_days=7, progress=None, abort=None, offset_mi
         if progress:
             progress(99, 'Indexing EPG...')
         con.execute('CREATE INDEX i_prog ON programmes(channel, start)')
+        from . import programmes        # it needs this module
+
+        def pause():
+            if abort and abort():
+                raise common.Aborted()
+            time.sleep(0.08 if _ui_busy() else 0.01)
+        programmes.build(con, pause)
         con.commit()
     except ET.ParseError as e:
         con.close()
