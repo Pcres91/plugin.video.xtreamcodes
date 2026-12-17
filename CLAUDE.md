@@ -43,5 +43,7 @@ Rules (set by the owner):
   table, raise `SCHEMA_VERSION` in `catalog.py`.
 - Programmes are searched with the `shows` table and `i_title` index that `programmes.build` adds to
   the guide. A guide without them still works: Search says to wait for the next update.
+- To test the remote on the Pi, use JSON-RPC (`Input.Left`...), not `kodi-send --action="Action(Left)"`:
+  windows here see that press as if it came after the highlight had moved.
 - A key press must never wait for work: no search, server request or redraw of a list on a
   press. Do those on OK, on a thread.
